@@ -1,0 +1,1783 @@
+@import "tailwindcss";
+
+/* MOTION TOKENS — the full table lives in src/motion.js (MOTION).
+   Every easing / duration / stagger below matches it. Do not add a
+   new easing or duration inline in this file — add it to motion.js
+   first. */
+
+@theme {
+  --color-champagne: #c6a15b;
+  --color-gold: #c6a15b;
+  --color-gold-light: #e3c98f;
+  --color-ivory: #f5efe6;
+  --color-espresso: #2e1f16;
+  --color-soft-black: #0e0c0a;
+  --color-blush: #c4a795;
+  --color-bronze: #6e4f2a;
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-wordmark: "Italiana", "Cormorant Garamond", serif;
+  --font-body: "Jost", system-ui, sans-serif;
+}
+
+html {
+  scroll-behavior: auto;
+}
+
+body {
+  background: #0e0c0a;
+  color: #f5efe6;
+  font-family: var(--font-body);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Full-screen hero viewport — 100svh where supported so mobile
+   browser chrome never crops the copy. */
+.hero-viewport {
+  height: 100vh;
+  height: 100svh;
+}
+
+/* Static fallback hero — used when WebGL is unavailable.
+   The DOM agent owns the real hero; this gradient is the no-WebGL
+   safety net only, kept in the 3D agent's scope because it is the
+   canvas fallback surface. */
+.zunia-fallback {
+  background:
+    radial-gradient(ellipse 90% 60% at 50% 30%, rgba(198, 161, 91, 0.28) 0%, transparent 60%),
+    radial-gradient(ellipse 120% 90% at 50% 110%, #2e1f16 0%, #0e0c0a 62%);
+}
+
+/* Placeholder gold ring — a slow, barely-there breathe, never a spin. */
+.gold-ring {
+  animation: ring-breathe 5s ease-in-out infinite;
+}
+
+@keyframes ring-breathe {
+  0%, 100% { opacity: 0.75; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.015); }
+}
+
+/* Film grain — subtle SVG turbulence, low opacity, no animation. */
+.grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+}
+
+/* Vignette — darkens the frame edges so the bag and the type sit in
+   the same lit space. */
+.vignette {
+  background: radial-gradient(ellipse 105% 88% at 50% 46%, transparent 58%, rgba(14, 12, 10, 0.55) 100%);
+}
+
+/* Soft scrim behind the hero text only — a gradient, never a black box. */
+.scrim-bottom {
+  background: linear-gradient(
+    to top,
+    rgba(14, 12, 10, 0.88) 0%,
+    rgba(14, 12, 10, 0.55) 38%,
+    rgba(14, 12, 10, 0.18) 68%,
+    transparent 100%
+  );
+}
+
+/* Top scrim behind the top bar — ~60% soft black at the very top,
+   fading to transparent, so the pale-gold wordmark stays legible
+   over the bright gold arches at every scroll position. */
+.scrim-top {
+  background: linear-gradient(
+    to bottom,
+    rgba(14, 12, 10, 0.62) 0%,
+    rgba(14, 12, 10, 0.38) 55%,
+    transparent 100%
+  );
+}
+
+/* Scroll-hint line — draws downward, fades, repeats. */
+.scroll-line {
+  transform-origin: top;
+  animation: scroll-draw 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+@keyframes scroll-draw {
+  0% { transform: scaleY(0); transform-origin: top; }
+  45% { transform: scaleY(1); transform-origin: top; }
+  55% { transform: scaleY(1); transform-origin: bottom; }
+  100% { transform: scaleY(0); transform-origin: bottom; }
+}
+
+::selection {
+  background: #c6a15b;
+  color: #0e0c0a;
+}
+
+/* Skip link — visually hidden until keyboard focus (App.jsx). */
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -100px;
+  z-index: 100;
+  padding: 0.75rem 1.25rem;
+  background: #f5efe6;
+  color: #2e1f16;
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  border: 1px solid #c6a15b;
+  border-radius: 2px;
+  transition: top 200ms ease;
+}
+
+.skip-link:focus-visible {
+  top: 1rem;
+  outline: 2px solid #6e4f2a;
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar { width: 9px; }
+::-webkit-scrollbar-track { background: #0e0c0a; }
+::-webkit-scrollbar-thumb { background: #6e4f2a; border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: #c6a15b; }
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .scroll-line,
+  .gold-ring {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* ZUNIA STUDIO (appended 2026-11-30 — studio DOM agent)              */
+/*                                                                    */
+/* The film viewport stays FIXED behind the page once the film ends,  */
+/* so the studio section below it shares the SAME 3D canvas — no      */
+/* second <Canvas> is ever mounted. The film itself is untouched:     */
+/* while the film is pinned (scroll 0 → ~800vh) sticky and fixed     */
+/* are visually identical; only the exit changes — the studio slides  */
+/* over the film's final frame instead of the viewport scrolling      */
+/* away. ScrollTrigger still measures the 900vh track, progress is    */
+/* still 0..1 across it, and every film frame is unchanged.           */
+/* ------------------------------------------------------------------ */
+
+.hero-viewport {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 0;
+}
+
+/* Studio section — transparent, scrolling over the fixed film
+   viewport (z-10, above the viewport's z-0). pointer-events-none
+   (D1): the section box itself would otherwise swallow every
+   drag/wheel over the bag area even where it has no visible
+   content. Only the ivory control panel re-enables events. */
+.studio-section {
+  background: transparent;
+  pointer-events: none;
+}
+
+/* Stage: the transparent window onto the canvas. The bag stays in
+   view here; the control panel slides up below it. */
+.studio-stage {
+  height: 34vh;
+  min-height: 240px;
+  pointer-events: none;
+}
+
+.studio-hints {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 6.5rem 1rem 0;
+  pointer-events: none;
+}
+
+.studio-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.95rem;
+  border: 1px solid rgba(245, 239, 230, 0.22);
+  border-radius: 999px;
+  background: rgba(14, 12, 10, 0.55);
+  color: rgba(245, 239, 230, 0.85);
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 300;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.studio-hint-icon {
+  color: #e3c98f;
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+/* Control panel — warm ivory sheet over the dark film. The one
+   interactive island inside the pointer-events-none studio
+   section: it re-enables pointer events, and its buttons,
+   swatches and slider inherit `auto` from here (D1). */
+.studio-panel {
+  background: #f5efe6;
+  color: #2e1f16;
+  border-top: 1px solid rgba(198, 161, 91, 0.55);
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -24px 70px rgba(0, 0, 0, 0.55);
+  pointer-events: auto;
+}
+
+/* D2 — studio mode hides the film's overlays: the S6 collection
+   panel and the hero copy go to opacity 0, pointer-events none
+   while the studio section is engaged, so the whole bag is visible
+   through the stage with nothing occluding it. Driven by
+   documentElement.dataset.studioMode, written by the SAME
+   IntersectionObserver callback in Studio.jsx that calls
+   setStudioMode — no second mode system. The !important flags are
+   load-bearing: the film's master ScrollTrigger keeps writing
+   inline opacity 1 / pointer-events auto for the S6 panel at t=1
+   while the studio scrolls, and inline styles beat plain CSS.
+   transition: none is deliberate, not an omission: the first
+   version used `transition: opacity 0.45s` for a soft fade, but a
+   headless probe proved the fade never lands here — the compositor
+   produces almost no frames under SwiftShader, so a transitioning
+   opacity reads back as 1 indefinitely (verified: with the
+   transition on, computed opacity stayed 1 at +1100ms; with
+   transition:none it reads 0 immediately). An instant hide is
+   deterministic in headless and on real devices alike, and the
+   panel is scrolling away with the page anyway. The descendant
+   rule matters: a child with pointer-events-auto (the hero CTA
+   button) would otherwise stay clickable while invisible over
+   the bag. */
+html[data-studio-mode="studio"] .collection-panel,
+html[data-studio-mode="studio"] .hero-copy {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: none !important;
+}
+
+html[data-studio-mode="studio"] .collection-panel *,
+html[data-studio-mode="studio"] .hero-copy * {
+  pointer-events: none !important;
+}
+
+/* C2 — editorial mode hides the fixed film overlay: while the
+   editorial section is in view (documentElement.dataset.editorial
+   === "in-view", written by the CollectionEditorial observer —
+   same dataset pattern as the studio-mode rule above, one
+   mechanism, no second mode system), every hero-viewport layer
+   EXCEPT the canvas goes to opacity 0 / pointer-events none:
+   S6 panel, top bar, hero copy, scene captions, progress
+   hairline, scrims, grain/vignette and Flow clips. The canvas
+   (.hero-canvas-layer) is excluded, so the live 3D render stays
+   visible through the transparent stage windows — the stages show
+   only the bags, never the S6 ending repeated. transition: none
+   for the same headless determinism as the D2 rule. The
+   descendant rule matters for the same reason: the hero CTA
+   button re-enables pointer events on its own. */
+html[data-editorial="in-view"] .hero-viewport > *:not(.hero-canvas-layer) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: none !important;
+}
+
+html[data-editorial="in-view"] .hero-viewport > *:not(.hero-canvas-layer) * {
+  pointer-events: none !important;
+}
+
+/* Shared control treatment: colour fades only, no transforms
+   (reduced-motion rule: fades only, no auto-rotate anywhere). */
+.studio-bag-btn,
+.studio-chip,
+.studio-swatch {
+  transition: border-color 200ms ease, background-color 200ms ease, color 200ms ease;
+}
+
+.studio-bag-btn:focus-visible,
+.studio-chip:focus-visible,
+.studio-swatch:focus-visible,
+.studio-range:focus-visible,
+.studio-whatsapp:focus-visible {
+  outline: 2px solid #6e4f2a;
+  outline-offset: 2px;
+}
+
+.studio-bag-btn {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.9rem 1rem;
+  text-align: left;
+  border: 1px solid rgba(46, 31, 22, 0.16);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.45);
+  cursor: pointer;
+}
+
+.studio-bag-btn:hover {
+  border-color: rgba(198, 161, 91, 0.7);
+}
+
+.studio-bag-btn.is-active {
+  border-color: #c6a15b;
+  background: rgba(198, 161, 91, 0.14);
+  box-shadow: inset 0 0 0 1px #c6a15b;
+}
+
+.studio-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.6rem 0.4rem;
+  border: 1px solid rgba(46, 31, 22, 0.18);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.45);
+  color: #2e1f16;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+}
+
+.studio-chip:hover {
+  border-color: rgba(198, 161, 91, 0.7);
+}
+
+.studio-chip.is-active {
+  border-color: #c6a15b;
+  background: rgba(198, 161, 91, 0.16);
+  box-shadow: inset 0 0 0 1px #c6a15b;
+}
+
+.studio-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  padding: 0.6rem 0.95rem;
+  border: 1px solid rgba(46, 31, 22, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.45);
+  color: #2e1f16;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.studio-swatch:hover {
+  border-color: rgba(198, 161, 91, 0.7);
+}
+
+.studio-swatch.is-active {
+  border-color: #c6a15b;
+  background: rgba(198, 161, 91, 0.16);
+  box-shadow: inset 0 0 0 1px #c6a15b;
+}
+
+.studio-swatch-dot {
+  display: inline-block;
+  width: 0.85rem;
+  height: 0.85rem;
+  flex: none;
+  border-radius: 999px;
+  border: 1px solid rgba(46, 31, 22, 0.35);
+}
+
+/* Light-intensity slider — gold thumb on an espresso hairline. */
+.studio-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(46, 31, 22, 0.25);
+  cursor: pointer;
+}
+
+.studio-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 2px solid #6e4f2a;
+  background: #c6a15b;
+  cursor: pointer;
+}
+
+.studio-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 2px solid #6e4f2a;
+  background: #c6a15b;
+  cursor: pointer;
+}
+
+/* WhatsApp CTA — disabled TBD placeholder, links nowhere. */
+.studio-whatsapp {
+  display: inline-flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem 2rem;
+  border: 1px solid rgba(198, 161, 91, 0.85);
+  border-radius: 2px;
+  background: transparent;
+  color: rgba(46, 31, 22, 0.85);
+  font-family: var(--font-body);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+@media (min-width: 640px) {
+  .studio-whatsapp {
+    width: auto;
+  }
+}
+
+@media (max-width: 390px) {
+  .studio-stage {
+    height: 30vh;
+    min-height: 200px;
+  }
+  .studio-hints {
+    padding-top: 6rem;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* ZUNIA COLLECTION EDITORIAL (appended 2026-11-30 — collection DOM  */
+/* agent). The Scene 6 landing continued: the full collection as an   */
+/* editorial magazine spread on warm ivory, with transparent live-3D */
+/* stage windows onto the same fixed film canvas. NO grid of          */
+/* identical cards, NO filters, NO cart, NO checkout.                */
+/*                                                                    */
+/* The section itself has NO background: the ivory lives on the       */
+/* masthead, the per-bag panels and the footer only, so the dark      */
+/* canvas (and the page's soft-black ground) shows through the        */
+/* stages and the gaps between entries — one continuous film, no      */
+/* disconnected section. The stages are pointer-events-none; only     */
+/* the ivory panels take input.                                       */
+/* ------------------------------------------------------------------ */
+
+.collection-editorial {
+  position: relative;
+  background: transparent;
+  pointer-events: auto;
+}
+
+/* Masthead + footer — full-bleed ivory sheets. */
+.collection-masthead,
+.collection-footer {
+  background: #f5efe6;
+  color: #2e1f16;
+  border-top: 1px solid rgba(198, 161, 91, 0.55);
+  padding: 4.5rem 1.25rem 3.5rem;
+  text-align: center;
+}
+
+.collection-masthead {
+  box-shadow: 0 -24px 70px rgba(0, 0, 0, 0.45);
+}
+
+.collection-masthead-title {
+  margin: 0.75rem auto 0;
+  max-width: 18ch;
+  font-family: var(--font-display);
+  font-size: clamp(2.6rem, 7vw, 5rem);
+  font-weight: 300;
+  line-height: 1.02;
+  color: #2e1f16;
+}
+
+.collection-masthead-standfirst {
+  margin: 1.25rem auto 0;
+  max-width: 62ch;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 300;
+  line-height: 1.75;
+  color: rgba(46, 31, 22, 0.72);
+}
+
+.collection-masthead-rule {
+  width: 72px;
+  height: 1px;
+  margin: 2.25rem auto 0;
+  background: #c6a15b;
+}
+
+.collection-footer {
+  /* F1 (2026-11-30 integrator): relative + z-10, like every other
+     section. The footer is the last ivory sheet before the order
+     section; without a z-index the FIXED hero viewport (z-0, S6
+     panel opacity 1 at t=1) paints OVER it at the page bottom —
+     the film's S6 ending covered the footer and the order section
+     and swallowed every click there. */
+  position: relative;
+  z-index: 10;
+  border-top: 1px solid rgba(198, 161, 91, 0.55);
+  padding-bottom: 5rem;
+}
+
+.collection-footer-wordmark {
+  font-family: var(--font-wordmark);
+  font-size: 1.4rem;
+  letter-spacing: 0.5em;
+  color: #c6a15b;
+}
+
+.collection-footer-note {
+  margin: 1rem auto 0;
+  max-width: 58ch;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 300;
+  line-height: 1.7;
+  color: rgba(46, 31, 22, 0.6);
+}
+
+.collection-footer-tagline {
+  margin-top: 1rem;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-style: italic;
+  color: rgba(46, 31, 22, 0.55);
+}
+
+/* Entry rhythm — generous negative space; the dark canvas shows in
+   the gaps, so each bag arrives out of the dark like a film cut. */
+.collection-entry {
+  padding: 9vh 0 14vh;
+}
+
+.collection-entry:first-of-type {
+  padding-top: 6vh;
+}
+
+/* Live-render stage — transparent window onto the fixed canvas.
+   The trio sits centred in the viewport at t=1; the tall window
+   lets it read large as it passes through. */
+.collection-stage {
+  position: relative;
+  height: 72vh;
+  min-height: 460px;
+  pointer-events: none;
+}
+
+.collection-stage.is-feature {
+  height: 82vh;
+  min-height: 540px;
+}
+
+.collection-stage-tilt {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.collection-stage-frame {
+  position: absolute;
+  inset: 1rem;
+  will-change: transform, clip-path;
+}
+
+@media (min-width: 768px) {
+  .collection-stage-frame {
+    inset: 1.5rem 2.5rem;
+  }
+}
+
+.collection-stage-frame-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border: 1px solid rgba(198, 161, 91, 0.35);
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.7s ease;
+}
+
+/* Hover: elegant scale + lighting change on the frame. The scale
+   lives on the inner frame so it never fights the JS parallax
+   (tilt layer) or the GSAP clip reveal (frame layer). C3: the
+   stage is pointer-events-none, so :hover on it can never match —
+   the class is `is-hover`, added/removed by the article-level
+   pointer handler in Collection.jsx only while the pointer is
+   actually over the stage window. */
+.collection-stage.is-hover .collection-stage-frame-inner {
+  transform: scale(1.015);
+  border-color: rgba(198, 161, 91, 0.7);
+}
+
+.collection-stage-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 70% 55% at 50% 42%, rgba(198, 161, 91, 0.22) 0%, transparent 70%);
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+
+.collection-stage.is-hover .collection-stage-glow {
+  opacity: 1;
+}
+
+.collection-stage-chip {
+  position: absolute;
+  left: 1rem;
+  top: 1rem;
+  padding: 0.55rem 0.95rem;
+  border: 1px solid rgba(245, 239, 230, 0.22);
+  border-radius: 999px;
+  background: rgba(14, 12, 10, 0.55);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  color: rgba(245, 239, 230, 0.85);
+  font-family: var(--font-body);
+  font-size: 0.68rem;
+  font-weight: 300;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.collection-stage-hint {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  max-width: 240px;
+  text-align: right;
+  color: rgba(245, 239, 230, 0.6);
+  font-family: var(--font-body);
+  font-size: 0.68rem;
+  font-weight: 300;
+  letter-spacing: 0.14em;
+  line-height: 1.7;
+  text-transform: uppercase;
+}
+
+/* Ivory editorial panel — asymmetric by entry (see align-*). */
+.collection-panel-card {
+  background: #f5efe6;
+  color: #2e1f16;
+  border-top: 1px solid rgba(198, 161, 91, 0.55);
+  box-shadow: 0 -18px 60px rgba(0, 0, 0, 0.4);
+}
+
+.collection-panel-inner {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 3.5rem 1.25rem 4rem;
+}
+
+@media (min-width: 768px) {
+  .collection-panel-inner {
+    padding: 4.5rem 3rem 5rem;
+  }
+  .collection-panel-card.align-left .collection-panel-inner {
+    margin-left: 6vw;
+    margin-right: auto;
+  }
+  .collection-panel-card.align-right .collection-panel-inner {
+    margin-left: auto;
+    margin-right: 6vw;
+  }
+  .collection-panel-card.align-feature .collection-panel-inner {
+    max-width: 52rem;
+    text-align: center;
+  }
+  .collection-panel-card.align-feature .collection-colour-row {
+    justify-content: center;
+  }
+  .collection-panel-card.align-feature .collection-detail-row {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+}
+
+.collection-kicker {
+  font-family: var(--font-body);
+  font-size: 0.65rem;
+  font-weight: 400;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: #6e4f2a;
+}
+
+.collection-num {
+  margin-top: 0.5rem;
+  font-family: var(--font-display);
+  font-size: clamp(4.5rem, 12vw, 8rem);
+  font-weight: 300;
+  line-height: 0.9;
+  color: rgba(198, 161, 91, 0.4);
+}
+
+.collection-name {
+  margin-top: 0.25rem;
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 6vw, 4.2rem);
+  font-weight: 300;
+  line-height: 1.02;
+  color: #2e1f16;
+}
+
+.collection-line {
+  margin-top: 0.75rem;
+  max-width: 46ch;
+  font-family: var(--font-body);
+  font-size: 1.05rem;
+  font-weight: 300;
+  line-height: 1.7;
+  color: rgba(46, 31, 22, 0.72);
+}
+
+.collection-panel-card.align-feature .collection-line {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.collection-price {
+  margin-top: 1.75rem;
+  font-family: var(--font-body);
+  font-size: 1.35rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: #6e4f2a;
+}
+
+.collection-price-note {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.68rem;
+  font-weight: 300;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(46, 31, 22, 0.5);
+}
+
+.collection-colours {
+  margin-top: 2rem;
+}
+
+.collection-label {
+  font-family: var(--font-body);
+  font-size: 0.65rem;
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #6e4f2a;
+}
+
+.collection-colour-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.collection-colour-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  padding: 0.6rem 0.95rem;
+  border: 1px solid rgba(46, 31, 22, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.45);
+  color: #2e1f16;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: border-color 200ms ease, background-color 200ms ease;
+}
+
+.collection-colour-chip:hover {
+  border-color: rgba(198, 161, 91, 0.7);
+}
+
+.collection-colour-chip.is-active {
+  border-color: #c6a15b;
+  background: rgba(198, 161, 91, 0.16);
+  box-shadow: inset 0 0 0 1px #c6a15b;
+}
+
+.collection-colour-chip:focus-visible,
+.collection-preview-btn:focus-visible,
+.collection-whatsapp:focus-visible {
+  outline: 2px solid #6e4f2a;
+  outline-offset: 2px;
+}
+
+.collection-colour-dot {
+  display: inline-block;
+  width: 0.85rem;
+  height: 0.85rem;
+  flex: none;
+  border-radius: 999px;
+  border: 1px solid rgba(46, 31, 22, 0.35);
+}
+
+/* Details — only ever rendered from collection.js data. */
+.collection-details {
+  margin-top: 2.25rem;
+  border-top: 1px solid rgba(46, 31, 22, 0.12);
+}
+
+.collection-detail-row {
+  display: grid;
+  grid-template-columns: 8rem 1fr;
+  gap: 1rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid rgba(46, 31, 22, 0.12);
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.collection-detail-row dt {
+  font-size: 0.65rem;
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: #6e4f2a;
+  padding-top: 0.2rem;
+}
+
+.collection-detail-row dd {
+  font-weight: 300;
+  color: rgba(46, 31, 22, 0.85);
+}
+
+.collection-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.75rem;
+  margin-top: 2.5rem;
+}
+
+@media (min-width: 640px) {
+  .collection-actions {
+    align-items: flex-start;
+  }
+}
+
+.collection-panel-card.align-feature .collection-actions {
+  align-items: center;
+}
+
+.collection-preview-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0.9rem 2rem;
+  border: 1px solid rgba(198, 161, 91, 0.85);
+  border-radius: 2px;
+  background: transparent;
+  color: #2e1f16;
+  font-family: var(--font-body);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 300ms ease, color 300ms ease;
+}
+
+.collection-preview-btn:hover {
+  background: rgba(198, 161, 91, 0.16);
+}
+
+/* WhatsApp CTA — disabled TBD placeholder, links nowhere. */
+.collection-whatsapp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0.9rem 2rem;
+  border: 1px solid rgba(46, 31, 22, 0.35);
+  border-radius: 2px;
+  background: transparent;
+  color: rgba(46, 31, 22, 0.75);
+  font-family: var(--font-body);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+.collection-order-note {
+  max-width: 52ch;
+  font-family: var(--font-body);
+  font-size: 0.68rem;
+  font-weight: 300;
+  line-height: 1.7;
+  color: rgba(46, 31, 22, 0.55);
+}
+
+@media (max-width: 390px) {
+  .collection-stage {
+    height: 62vh;
+    min-height: 380px;
+  }
+  .collection-stage.is-feature {
+    height: 68vh;
+    min-height: 420px;
+  }
+  .collection-stage-hint {
+    display: none;
+  }
+  .collection-detail-row {
+    grid-template-columns: 1fr;
+    gap: 0.15rem;
+  }
+}
+
+/* Reduced motion — fades only: no parallax, no hover scale, no
+   glow transition. (The JS reveal/parallax are skipped entirely
+   under prefers-reduced-motion; this covers the CSS half.) */
+@media (prefers-reduced-motion: reduce) {
+  .collection-stage-tilt,
+  .collection-stage-frame-inner,
+  .collection-stage-glow,
+  .collection-colour-chip,
+  .collection-preview-btn {
+    transition: none;
+  }
+  .collection-stage.is-hover .collection-stage-frame-inner {
+    transform: none;
+  }
+  .collection-stage-glow {
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* ZUNIA STORYTELLING (appended 2026-11-30 — storytelling DOM        */
+/* agent). Section 6, "Heritage and craft": the brand story told     */
+/* with the live 3D model's macro views — grain/stitch, clasp,        */
+/* interior — plus one procedural material-study panel. Same          */
+/* architecture as the collection editorial: the section itself      */
+/* has NO background (the ivory lives on the masthead, the per-      */
+/* moment panels and the texture panel only), so the dark canvas      */
+/* shows through the transparent stage windows and the gaps — one    */
+/* continuous film, no disconnected section. The stages are          */
+/* pointer-events-none; only the ivory panels take input.            */
+/*                                                                    */
+/* The dataset rule below mirrors the collection's C2 rule exactly:  */
+/* while documentElement.dataset.storytelling reads "in-view"        */
+/* (written by the Storytelling.jsx observer — same mechanism, no    */
+/* second mode system), every hero-viewport layer EXCEPT the canvas  */
+/* goes to opacity 0 / pointer-events none, so the S6 panel, top     */
+/* bar, hero copy, scrims and Flow clips never show through the      */
+/* stage windows. transition: none for the same headless             */
+/* determinism as the D2/C2 rules.                                   */
+/* ------------------------------------------------------------------ */
+
+.story-section {
+  position: relative;
+  background: transparent;
+  pointer-events: auto;
+}
+
+/* Masthead — full-bleed ivory sheet. */
+.story-masthead {
+  background: #f5efe6;
+  color: #2e1f16;
+  border-top: 1px solid rgba(198, 161, 91, 0.55);
+  padding: 4.5rem 1.25rem 3.5rem;
+  text-align: center;
+  box-shadow: 0 -24px 70px rgba(0, 0, 0, 0.45);
+}
+
+.story-masthead-title {
+  margin: 0.75rem auto 0;
+  max-width: 18ch;
+  font-family: var(--font-display);
+  font-size: clamp(2.6rem, 7vw, 5rem);
+  font-weight: 300;
+  line-height: 1.02;
+  color: #2e1f16;
+}
+
+.story-masthead-standfirst {
+  margin: 1.25rem auto 0;
+  max-width: 62ch;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 300;
+  line-height: 1.75;
+  color: rgba(46, 31, 22, 0.72);
+}
+
+/* The one neutral line — design language, no manufacturing /
+   materials / origin claim (see src/data/brand.js). */
+.story-masthead-line {
+  margin: 1rem auto 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-style: italic;
+  color: rgba(46, 31, 22, 0.6);
+}
+
+.story-masthead-rule {
+  width: 72px;
+  height: 1px;
+  margin: 2.25rem auto 0;
+  background: #c6a15b;
+}
+
+/* Moment rhythm — generous negative space; the dark canvas shows
+   in the gaps, so each detail arrives out of the dark like a
+   film cut. */
+.story-moment {
+  padding: 9vh 0 14vh;
+}
+
+.story-moment:first-of-type {
+  padding-top: 6vh;
+}
+
+/* Live-render stage — transparent window onto the fixed canvas.
+   The macro preset frames the detail large as it passes through. */
+.story-stage {
+  position: relative;
+  height: 72vh;
+  min-height: 460px;
+  pointer-events: none;
+}
+
+.story-stage-tilt {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.story-stage-frame {
+  position: absolute;
+  inset: 1rem;
+  will-change: transform, clip-path;
+}
+
+@media (min-width: 768px) {
+  .story-stage-frame {
+    inset: 1.5rem 2.5rem;
+  }
+}
+
+.story-stage-frame-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border: 1px solid rgba(198, 161, 91, 0.35);
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.7s ease;
+}
+
+/* Hover: elegant scale + lighting change on the frame. The scale
+   lives on the inner frame so it never fights the JS parallax
+   (tilt layer) or the GSAP clip reveal / scrub drift (frame
+   layer). The stage is pointer-events-none, so :hover on it can
+   never match — the class is `is-hover`, added/removed by the
+   article-level pointer handler in Storytelling.jsx only while
+   the pointer is actually over the stage window. */
+.story-stage.is-hover .story-stage-frame-inner {
+  transform: scale(1.015);
+  border-color: rgba(198, 161, 91, 0.7);
+}
+
+.story-stage-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 70% 55% at 50% 42%, rgba(198, 161, 91, 0.22) 0%, transparent 70%);
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+
+.story-stage.is-hover .story-stage-glow {
+  opacity: 1;
+}
+
+.story-stage-chip {
+  position: absolute;
+  left: 1rem;
+  top: 1rem;
+  padding: 0.55rem 0.95rem;
+  border: 1px solid rgba(245, 239, 230, 0.22);
+  border-radius: 999px;
+  background: rgba(14, 12, 10, 0.55);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  color: rgba(245, 239, 230, 0.85);
+  font-family: var(--font-body);
+  font-size: 0.68rem;
+  font-weight: 300;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.story-stage-hint {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  max-width: 240px;
+  text-align: right;
+  color: rgba(245, 239, 230, 0.6);
+  font-family: var(--font-body);
+  font-size: 0.68rem;
+  font-weight: 300;
+  letter-spacing: 0.14em;
+  line-height: 1.7;
+  text-transform: uppercase;
+}
+
+/* Ivory caption panel — asymmetric by moment (see align-*). */
+.story-panel-card {
+  background: #f5efe6;
+  color: #2e1f16;
+  border-top: 1px solid rgba(198, 161, 91, 0.55);
+  box-shadow: 0 -18px 60px rgba(0, 0, 0, 0.4);
+}
+
+.story-panel-inner {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 3.5rem 1.25rem 4rem;
+}
+
+@media (min-width: 768px) {
+  .story-panel-inner {
+    padding: 4.5rem 3rem 5rem;
+  }
+  .story-panel-card.align-left .story-panel-inner {
+    margin-left: 6vw;
+    margin-right: auto;
+  }
+  .story-panel-card.align-right .story-panel-inner {
+    margin-left: auto;
+    margin-right: 6vw;
+  }
+  .story-panel-card.align-feature .story-panel-inner {
+    max-width: 52rem;
+    text-align: center;
+  }
+}
+
+.story-kicker {
+  font-family: var(--font-body);
+  font-size: 0.65rem;
+  font-weight: 400;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: #6e4f2a;
+}
+
+.story-num {
+  margin-top: 0.5rem;
+  font-family: var(--font-display);
+  font-size: clamp(4.5rem, 12vw, 8rem);
+  font-weight: 300;
+  line-height: 0.9;
+  color: rgba(198, 161, 91, 0.4);
+}
+
+.story-name {
+  margin-top: 0.25rem;
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 6vw, 4.2rem);
+  font-weight: 300;
+  line-height: 1.02;
+  color: #2e1f16;
+}
+
+.story-chip-line {
+  margin-top: 0.75rem;
+  font-family: var(--font-body);
+  font-size: 0.68rem;
+  font-weight: 300;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(46, 31, 22, 0.5);
+}
+
+.story-panel-card.align-feature .story-chip-line {
+  text-align: center;
+}
+
+/* Material study — procedural grain canvas + honest note, on an
+   ivory sheet. The canvas is the texture itself (drawn in
+   Storytelling.jsx from src/three/textures.js); the vignette is a
+   CSS overlay only, never part of the texture. */
+.story-texture {
+  background: #f5efe6;
+  color: #2e1f16;
+  border-top: 1px solid rgba(198, 161, 91, 0.55);
+  box-shadow: 0 -18px 60px rgba(0, 0, 0, 0.4);
+}
+
+.story-texture-inner {
+  display: grid;
+  gap: 2rem;
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 3.5rem 1.25rem 4.5rem;
+}
+
+@media (min-width: 768px) {
+  .story-texture-inner {
+    grid-template-columns: 1.25fr 1fr;
+    align-items: center;
+    gap: 2.5rem;
+    padding: 4.5rem 3rem 5rem;
+  }
+}
+
+.story-texture-frame {
+  position: relative;
+  border: 1px solid rgba(198, 161, 91, 0.55);
+}
+
+.story-texture-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.story-texture-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 105% 88% at 50% 46%, transparent 58%, rgba(14, 12, 10, 0.28) 100%);
+}
+
+.story-texture-note {
+  margin-top: 0.75rem;
+  max-width: 46ch;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 300;
+  line-height: 1.7;
+  color: rgba(46, 31, 22, 0.72);
+}
+
+/* Storytelling overlay hide — mirrors the collection C2 rule:
+   while the section is in view, every hero-viewport layer except
+   the canvas itself goes dark, so the S6 panel / top bar / hero
+   copy / scrims never show through the transparent stages. */
+html[data-storytelling="in-view"] .hero-viewport > *:not(.hero-canvas-layer) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: none !important;
+}
+
+html[data-storytelling="in-view"] .hero-viewport > *:not(.hero-canvas-layer) * {
+  pointer-events: none !important;
+}
+
+@media (max-width: 390px) {
+  .story-stage {
+    height: 62vh;
+    min-height: 380px;
+  }
+  .story-stage-hint {
+    display: none;
+  }
+}
+
+/* Reduced motion — fades only: no parallax, no hover scale, no
+   glow transition. (The JS reveal/parallax are skipped entirely
+   under prefers-reduced-motion; this covers the CSS half.) */
+@media (prefers-reduced-motion: reduce) {
+  .story-stage-tilt,
+  .story-stage-frame-inner,
+  .story-stage-glow {
+    transition: none;
+  }
+  .story-stage.is-hover .story-stage-frame-inner {
+    transform: none;
+  }
+  .story-stage-glow {
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* ZUNIA WHATSAPP SHOPPING (appended 2026-11-30 — WhatsApp agent).    */
+/* Same visual language as .collection-whatsapp / .studio-whatsapp:   */
+/* Jost, tracked uppercase labels, champagne-gold hairlines, ivory /  */
+/* espresso, radius 2px. Gold for display text, rules and outline    */
+/* buttons only — never a full gold background behind body text.      */
+/* The WhatsApp green is NEVER used: the floating icon is gold on     */
+/* ivory. All three entry points share one TBD state — disabled,      */
+/* "number coming soon", links nowhere — driven by config.js.         */
+/* ------------------------------------------------------------------ */
+
+/* --- WhatsAppOrder (per-bag order CTA) --- */
+
+/* Order section — ivory sheet after the footer (App.jsx). The
+   .whatsapp-order block itself is espresso-on-transparent, so
+   without this sheet its text would sit unreadable on the
+   soft-black page ground. Kicker + title use the locked
+   CREATIVE-DIRECTION §8 line. */
+.whatsapp-order-section {
+  /* F1 (2026-11-30 integrator): relative + z-10, like every other
+     section — see .collection-footer. Without it the fixed S6 panel
+     (opacity 1, pointer-events auto at film end) covered this whole
+     section at the page bottom and every order control was
+     unclickable (probe: elementFromPoint hit the panel's inner div,
+     Playwright's click timed out on actionability). */
+  position: relative;
+  z-index: 10;
+  background: #f5efe6;
+  color: #2e1f16;
+  border-top: 1px solid rgba(198, 161, 91, 0.55);
+  padding: 4.5rem 1.25rem 5rem;
+}
+
+.whatsapp-order-section-inner {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.whatsapp-order-kicker {
+  font-family: var(--font-body);
+  font-size: 0.65rem;
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #6e4f2a;
+}
+
+.whatsapp-order-title {
+  margin: 0.75rem 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 5vw, 3rem);
+  font-weight: 300;
+  line-height: 1.1;
+  color: #2e1f16;
+}
+
+/* Magnetic CTAs — the settle transition for [data-magnetic]
+   (App.jsx). Lists the colour transitions too so it does not
+   clobber the hero CTA's Tailwind transition-colors. Disabled
+   under reduced motion (the JS also skips the effect there). */
+[data-magnetic] {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 300ms ease, color 300ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-magnetic] {
+    transition: none;
+  }
+}
+
+.whatsapp-order {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1rem;
+  margin-top: 2.5rem;
+}
+
+.whatsapp-order-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.whatsapp-order-name {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 1.1;
+  color: #2e1f16;
+}
+
+.whatsapp-order-colour {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  color: rgba(46, 31, 22, 0.85);
+}
+
+.whatsapp-order-dot {
+  display: inline-block;
+  width: 0.85rem;
+  height: 0.85rem;
+  flex: none;
+  border-radius: 999px;
+  border: 1px solid rgba(46, 31, 22, 0.35);
+}
+
+.whatsapp-order-price {
+  font-family: var(--font-body);
+  font-size: 1.05rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  color: #6e4f2a;
+}
+
+.whatsapp-order-price-note {
+  font-size: 0.68rem;
+  font-weight: 300;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(46, 31, 22, 0.5);
+}
+
+.whatsapp-order-general {
+  max-width: 52ch;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  font-weight: 300;
+  line-height: 1.7;
+  color: rgba(46, 31, 22, 0.72);
+}
+
+/* Quantity stepper 1–5 — gold hairline, espresso numerals. */
+.whatsapp-order-qty-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.whatsapp-order-qty-label {
+  font-family: var(--font-body);
+  font-size: 0.65rem;
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #6e4f2a;
+}
+
+.whatsapp-order-qty {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid rgba(198, 161, 91, 0.85);
+  border-radius: 2px;
+}
+
+.whatsapp-order-qty-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  color: #2e1f16;
+  font-family: var(--font-body);
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 200ms ease;
+}
+
+.whatsapp-order-qty-btn:hover:not(:disabled) {
+  background: rgba(198, 161, 91, 0.16);
+}
+
+.whatsapp-order-qty-btn:disabled {
+  color: rgba(46, 31, 22, 0.3);
+  cursor: not-allowed;
+}
+
+.whatsapp-order-qty-value {
+  min-width: 2rem;
+  text-align: center;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 400;
+  color: #2e1f16;
+}
+
+.whatsapp-order-total {
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: #2e1f16;
+}
+
+/* Optional colour picker — same chip language as the collection. */
+.whatsapp-order-colours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.whatsapp-order-colour-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  padding: 0.6rem 0.95rem;
+  border: 1px solid rgba(46, 31, 22, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.45);
+  color: #2e1f16;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: border-color 200ms ease, background-color 200ms ease;
+}
+
+.whatsapp-order-colour-chip:hover {
+  border-color: rgba(198, 161, 91, 0.7);
+}
+
+.whatsapp-order-colour-chip.is-active {
+  border-color: #c6a15b;
+  background: rgba(198, 161, 91, 0.16);
+  box-shadow: inset 0 0 0 1px #c6a15b;
+}
+
+/* The CTA — outline gold button on ivory; TBD state matches the
+   existing .collection-whatsapp / .studio-whatsapp wording. */
+.whatsapp-order-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0.9rem 2rem;
+  border: 1px solid rgba(198, 161, 91, 0.85);
+  border-radius: 2px;
+  background: transparent;
+  color: #2e1f16;
+  font-family: var(--font-body);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 300ms ease;
+}
+
+.whatsapp-order-cta:hover {
+  background: rgba(198, 161, 91, 0.16);
+}
+
+.whatsapp-order-cta.is-tbd {
+  border-color: rgba(46, 31, 22, 0.35);
+  color: rgba(46, 31, 22, 0.75);
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+.whatsapp-order-cta.is-tbd:hover {
+  background: transparent;
+}
+
+.whatsapp-order-note {
+  max-width: 52ch;
+  font-family: var(--font-body);
+  font-size: 0.68rem;
+  font-weight: 300;
+  line-height: 1.7;
+  color: rgba(46, 31, 22, 0.55);
+}
+
+.whatsapp-order-cta:focus-visible,
+.whatsapp-order-qty-btn:focus-visible,
+.whatsapp-order-colour-chip:focus-visible,
+.whatsapp-float:focus-visible,
+.sticky-order-cta:focus-visible {
+  outline: 2px solid #6e4f2a;
+  outline-offset: 2px;
+}
+
+/* --- FloatingWhatsApp — gold on ivory disc, bottom-right --- */
+.whatsapp-float {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid rgba(198, 161, 91, 0.9);
+  border-radius: 999px;
+  background: #f5efe6;
+  color: #c6a15b;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  text-decoration: none;
+  transition: opacity 300ms ease, transform 300ms ease, background-color 300ms ease;
+}
+
+.whatsapp-float:hover {
+  background: rgba(198, 161, 91, 0.16);
+}
+
+.whatsapp-float.is-tbd {
+  color: rgba(198, 161, 91, 0.75);
+  cursor: not-allowed;
+  opacity: 0.85;
+}
+
+.whatsapp-float.is-tbd:hover {
+  background: #f5efe6;
+}
+
+/* Hidden while the footer is on screen — never covers footer. */
+.whatsapp-float.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+}
+
+/* On small screens the sticky order bar owns the bottom edge, so
+   the floating icon rides above it. */
+@media (max-width: 639px) {
+  .whatsapp-float {
+    bottom: 5.75rem;
+  }
+}
+
+/* --- StickyOrderBar — mobile only, bottom bar --- */
+.sticky-order-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 55;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 1rem calc(0.65rem + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid rgba(198, 161, 91, 0.55);
+  background: rgba(245, 239, 230, 0.97);
+  color: #2e1f16;
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.35);
+  transition: transform 300ms ease;
+}
+
+/* Hidden while the footer is on screen — never overlaps it. */
+.sticky-order-bar.is-hidden {
+  transform: translateY(110%);
+  pointer-events: none;
+}
+
+.sticky-order-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.sticky-order-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  color: #2e1f16;
+}
+
+.sticky-order-price {
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: #6e4f2a;
+}
+
+.sticky-order-price-note {
+  font-size: 0.62rem;
+  font-weight: 300;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(46, 31, 22, 0.5);
+}
+
+.sticky-order-cta {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  max-width: 46vw;
+  padding: 0.7rem 1rem;
+  border: 1px solid rgba(198, 161, 91, 0.85);
+  border-radius: 2px;
+  background: transparent;
+  color: #2e1f16;
+  font-family: var(--font-body);
+  font-size: 0.62rem;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  line-height: 1.4;
+  text-align: center;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sticky-order-cta.is-tbd {
+  border-color: rgba(46, 31, 22, 0.35);
+  color: rgba(46, 31, 22, 0.75);
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+/* Desktop: the sticky bar does not exist — the per-bag CTA and the
+   floating icon are the order paths. */
+@media (min-width: 640px) {
+  .sticky-order-bar {
+    display: none;
+  }
+}
+
+/* Reduced motion — fades only, no slides or transitions. */
+@media (prefers-reduced-motion: reduce) {
+  .whatsapp-float,
+  .sticky-order-bar,
+  .whatsapp-order-cta,
+  .whatsapp-order-qty-btn,
+  .whatsapp-order-colour-chip {
+    transition: none;
+  }
+  .whatsapp-float.is-hidden {
+    transform: none;
+  }
+  .sticky-order-bar.is-hidden {
+    transform: none;
+  }
+}
