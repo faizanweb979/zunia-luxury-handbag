@@ -18,7 +18,7 @@
  * links nowhere — zero wa.me links anywhere on the site.
  */
 
-export const WHATSAPP_NUMBER = '' // TBD — Faizan to supply in international format, e.g. '923001234567'. Do not invent.
+export const WHATSAPP_NUMBER = '923209020941' // Faizan's mobile 03209020941, international format, confirmed 1 Dec.
 
 /** True once Faizan has supplied the number. */
 export const WHATSAPP_CONFIGURED = WHATSAPP_NUMBER.length > 0
