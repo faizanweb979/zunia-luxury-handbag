@@ -60,6 +60,9 @@ export default function Hero({ progressRef, pointerRef, sceneRef, lenisRef, intr
   const textureVideoRef = useRef(null)
   const craftWrapRef = useRef(null)
   const craftScrubRef = useRef(0)
+  // Craft hybrid play/scrub: FlowClip plays the macro panel when its
+  // scene window is on and pauses it off-scene (written in applyFilm).
+  const craftVisibleRef = useRef(false)
 
   /* Master scroll director — the ONE ScrollTrigger that owns progress
      for the whole 6-scene film. scrub: 1, ease 'none': progress is a
@@ -100,37 +103,42 @@ export default function Hero({ progressRef, pointerRef, sceneRef, lenisRef, intr
         if (!on && !video.paused) video.pause()
       }
 
-      ScrollTrigger.create({
-        trigger: track,
-        start: 'top top',
-        end: 'bottom bottom',
-        scrub: 1,
-        ease: 'none',
-        onUpdate: (self) => {
-          const t = self.progress
-          progressRef.current = t
-          setBarScale(t)
-          // Google Flow layers (only the mounted ones do anything).
-          // Hero ambient loop: moving gold light over the 3D hero in
-          // Scene 1 only, screen blend, low opacity — it never hides
-          // the bag and never replaces it.
-          if (setHeroLoopOpacity) {
-            setHeroLoopOpacity(0.22 * (1 - smooth(t, 0.1, 0.16)))
-            setPlaying(heroLoopVideoRef.current, t < 0.17)
-          }
-          // Texture light-sweep: Scene 4 only, screen blend.
-          if (setTextureOpacity) {
-            const vis = windowVis(t, 0.51, 0.54, 0.64, 0.66)
-            setTextureOpacity(0.28 * vis)
-            setPlaying(textureVideoRef.current, vis > 0.02)
-          }
-          // Craft scrub: the framed macro plate in Scene 5. Scroll
-          // drives the video (scrubRef 0..1 across the scene window);
-          // the 3D bag stays visible beside it.
-          if (setCraftOpacity) {
-            setCraftOpacity(windowVis(t, 0.67, 0.7, 0.8, 0.82))
-            craftScrubRef.current = clamp01((t - 0.66) / 0.16)
-          }
+      // applyFilm(t) — the whole film state for one progress value:
+      // wrapper opacities + video play/pause + scrub position. Used
+      // by onUpdate AND called once at mount with the trigger's
+      // current progress: onUpdate only fires on scroll, so without
+      // this the Flow wrappers sit at their opacity-0 class until
+      // the first wheel and the hero video is invisible at load.
+      const applyFilm = (t) => {
+        progressRef.current = t
+        setBarScale(t)
+        // Google Flow layers (only the mounted ones do anything).
+        // Hero ambient loop: moving gold light over the 3D hero in
+        // Scene 1 only, screen blend. Opacity 0.7 — the old 0.22
+        // was a whisper: screen-blending a mostly-dark video at
+        // 0.22 is invisible against the bright 3D scene.
+        if (setHeroLoopOpacity) {
+          setHeroLoopOpacity(0.7 * (1 - smooth(t, 0.1, 0.16)))
+          setPlaying(heroLoopVideoRef.current, t < 0.17)
+        }
+        // Texture light-sweep: Scene 4 only, screen blend.
+        // Opacity 0.65 — the old 0.28 read as a static texture.
+        if (setTextureOpacity) {
+          const vis = windowVis(t, 0.51, 0.54, 0.64, 0.66)
+          setTextureOpacity(0.65 * vis)
+          setPlaying(textureVideoRef.current, vis > 0.02)
+        }
+        // Craft macro: the framed panel in Scene 5. Scroll scrubs
+        // it (scrubRef 0..1 across the scene window) and FlowClip
+        // plays it forward whenever the user sits idle in the
+        // scene — a scrub-only video is frozen when idle and reads
+        // as a still. The 3D bag stays visible beside it.
+        if (setCraftOpacity) {
+          const vis = windowVis(t, 0.67, 0.7, 0.8, 0.82)
+          setCraftOpacity(vis)
+          craftScrubRef.current = clamp01((t - 0.66) / 0.16)
+          craftVisibleRef.current = vis > 0.02
+        }
           // Hero copy — retimed for the 900vh film: gone by Scene 2.
           // The headline fades to ZERO by t=0.16 — the hero-era 15%
           // ghost read as a watermark over the collection panel, and
@@ -153,14 +161,20 @@ export default function Hero({ progressRef, pointerRef, sceneRef, lenisRef, intr
           setPanelOpacity(smooth(t, 0.84, 0.88))
           const panel = collectionRef.current
           if (panel) panel.style.pointerEvents = t > 0.85 ? 'auto' : 'none'
-        },
+        }
+      const st = ScrollTrigger.create({
+        trigger: track,
+        start: 'top top',
+        end: 'bottom bottom',
+        scrub: 1,
+        ease: 'none',
+        onUpdate: (self) => applyFilm(self.progress),
       })
       ScrollTrigger.refresh()
-      // Init kick: onUpdate only fires on scroll, so without this the
-      // hero ambient loop sits paused on its first frame until the
-      // user first scrolls (verified in QA: paused at load, plays
-      // after one wheel). Scene 1 is on at t=0, so start it now;
-      // the master trigger takes over play/pause from here.
+      // Init: apply the film state for the current scroll position
+      // right now (see applyFilm — onUpdate alone does not run
+      // before the first scroll) and start the hero loop.
+      applyFilm(st.progress)
       setPlaying(heroLoopVideoRef.current, true)
     }, track)
     return () => ctx.revert()
@@ -265,7 +279,7 @@ export default function Hero({ progressRef, pointerRef, sceneRef, lenisRef, intr
           <FlowClip
             src={`/video/${FLOW_CLIPS.textureLoop.file}`}
             mode="loop"
-            preload="none"
+            preload="auto"
             wrapperRef={textureWrapRef}
             videoRef={textureVideoRef}
             className="inset-0"
@@ -277,11 +291,12 @@ export default function Hero({ progressRef, pointerRef, sceneRef, lenisRef, intr
           <FlowClip
             src={`/video/${FLOW_CLIPS.craftScrub.file}`}
             mode="scrub"
-            preload="none"
+            preload="auto"
             wrapperRef={craftWrapRef}
             scrubRef={craftScrubRef}
-            className="left-4 right-4 top-[15%] aspect-video overflow-hidden rounded-sm border border-gold/30 shadow-[0_20px_60px_rgba(0,0,0,0.55)] md:left-auto md:right-12 md:top-[19%] md:w-[36vw] md:max-w-[520px]"
-            label="Macro film: leather grain, stitching and gold clasp — scrubbed by scrolling"
+            visibleRef={craftVisibleRef}
+            className="left-4 right-4 top-[15%] aspect-video overflow-hidden rounded-sm border border-gold/30 shadow-[0_20px_60px_rgba(0,0,0,0.55)] md:left-auto md:right-12 md:top-[19%] md:w-[42vw] md:max-w-[620px]"
+            label="Macro film: leather grain, stitching and gold clasp — scrubbed by scrolling, plays when idle"
           />
         )}
 
