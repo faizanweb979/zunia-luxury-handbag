@@ -481,7 +481,8 @@ html[data-editorial="in-view"] .hero-viewport > *:not(.hero-canvas-layer) * {
   cursor: pointer;
 }
 
-/* WhatsApp CTA — disabled TBD placeholder, links nowhere. */
+/* WhatsApp CTA — disabled only if the number is ever removed from
+   config.js; .is-live is the enabled wa.me anchor. */
 .studio-whatsapp {
   display: inline-flex;
   width: 100%;
@@ -499,6 +500,18 @@ html[data-editorial="in-view"] .hero-viewport > *:not(.hero-canvas-layer) * {
   text-transform: uppercase;
   cursor: not-allowed;
   opacity: 0.75;
+}
+
+.studio-whatsapp.is-live {
+  cursor: pointer;
+  opacity: 1;
+  transition:
+    background-color 0.3s,
+    color 0.3s;
+}
+
+.studio-whatsapp.is-live:hover {
+  background: rgba(198, 161, 91, 0.12);
 }
 
 @media (min-width: 640px) {

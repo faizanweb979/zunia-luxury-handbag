@@ -8,6 +8,8 @@ import {
   LIGHTING_OPTIONS,
   LIGHT_INTENSITY,
 } from '../data/collection.js'
+import { WHATSAPP_CONFIGURED, whatsappLink } from '../data/config.js'
+import { buildOrderMessage } from './WhatsAppOrder.jsx'
 
 /**
  * Studio — the film's Scene 6 landing extended into an interactive
@@ -57,9 +59,12 @@ import {
  * the 3D rig read). Changing the bag resets the colourway to that
  * bag's own default colourway.
  *
- * WhatsApp: the number is TBD (CREATIVE-DIRECTION.md) — the order
- * button is a disabled placeholder that links nowhere, same wording
- * as the film's Scene 6 panel.
+ * WhatsApp: the order button reads the business number from
+ * config.js (WHATSAPP_CONFIGURED / whatsappLink) and opens wa.me
+ * with the selected bag's prefilled order message (same
+ * buildOrderMessage format as the order section — name + colour +
+ * qty 1 + price each). Disabled with plain "Order on WhatsApp"
+ * text only if the number were ever removed from config.js.
  *
  * Reduced motion: no auto-rotate anywhere in this component (there
  * is none in the film either); the panel entrance is a fade only,
@@ -292,6 +297,12 @@ export default function Studio({ selectedBag, onSelectBag, sceneRef }) {
   const colourLabel = (COLOURWAY_OPTIONS.find((c) => c.id === colourway) || COLOURWAY_OPTIONS[0]).label
   const finishLabel = (FINISH_OPTIONS.find((f) => f.id === finish) || FINISH_OPTIONS[0]).label
   const hardwareLabel = (HARDWARE_OPTIONS.find((h) => h.id === hardware) || HARDWARE_OPTIONS[0]).label
+  /* Order link for the currently selected bag in the chosen colour —
+     same prefilled message format as the order section (qty 1, price
+     each). Null only if the number is ever removed from config.js. */
+  const orderLink = WHATSAPP_CONFIGURED
+    ? whatsappLink(buildOrderMessage(bag, colourLabel, 1))
+    : null
   const pending = missing.filter((m) => m !== 'setColourway')
 
   return (
@@ -523,19 +534,24 @@ export default function Studio({ selectedBag, onSelectBag, sceneRef }) {
             </div>
           </div>
 
-          {/* Order — WhatsApp number TBD: disabled placeholder, links nowhere. */}
+          {/* Order — opens wa.me with the selected bag + colour prefilled. */}
           <div className="mt-10 flex flex-col items-center gap-2 border-t border-espresso/10 pt-8">
-            <button
-              type="button"
-              disabled
-              title="WhatsApp number coming soon — Faizan will supply it"
-              className="studio-whatsapp"
-            >
-              Order on WhatsApp — number coming soon
-            </button>
+            {orderLink ? (
+              <a
+                href={orderLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="studio-whatsapp is-live"
+              >
+                Order on WhatsApp
+              </a>
+            ) : (
+              <button type="button" disabled className="studio-whatsapp">
+                Order on WhatsApp
+              </button>
+            )}
             <p className="text-center font-body text-[0.65rem] font-light leading-relaxed text-espresso/50">
-              {bag.name} in {colourLabel} · {finishLabel} · {bag.price} — the button activates once
-              the WhatsApp number is supplied.
+              {bag.name} in {colourLabel} · {finishLabel} · {bag.price}
             </p>
             {probeSettled && pending.length > 0 && (
               <p className="mt-2 max-w-md text-center font-body text-[0.65rem] font-light leading-relaxed text-espresso/55">
