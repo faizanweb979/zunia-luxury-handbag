@@ -31,6 +31,13 @@ import { useEffect, useRef } from 'react'
  *   videoRef    ref to the <video> (Hero drives play/pause)
  *   className   positioning for the wrapper (Hero decides the frame)
  *   blend       CSS mix-blend-mode for ambient layers ('screen')
+ *   mask        CSS mask-image for the wrapper — hero only: a
+ *               feathered elliptical hole over the centre where the
+ *               3D bag sits, so the video's own photographic tote
+ *               never shows (double-bag ghost) while the arches,
+ *               gold light and dust at the edges stay visible.
+ *   filter      CSS filter for the <video> itself — texture only:
+ *               lifts the sweep band out of the dark leather.
  *   label       aria-label
  *
  * The component renders nothing if `src` is falsy — the caller
@@ -47,18 +54,32 @@ export default function FlowClip({
   videoRef,
   className = '',
   blend,
+  mask,
+  filter,
   label = 'ZUNIA film clip',
 }) {
   const innerVideoRef = useRef(null)
   const video = videoRef || innerVideoRef
 
   // Scrub mode: hybrid scroll-scrub + idle play.
+  //
+  // BUG FIX (30 Nov): the old code compared the scrub value against
+  // the PREVIOUS FRAME's value (threshold 0.004). Under
+  // ScrollTrigger scrub:1 the progress is damped, so a smooth scroll
+  // moves the scrub value only ~0.003/frame — under the threshold —
+  // and the seek NEVER fired during scrolling; the video just played
+  // forward at normal speed and a small scroll showed no jump at all.
+  // Now the scrub value is compared against the LAST APPLIED one, so
+  // small per-frame deltas ACCUMULATE until the playhead is >0.12s
+  // off target, then a seek fires. A 0.25-page scroll (≈1.4s of
+  // clip) now produces several visible jumps.
   useEffect(() => {
     if (mode !== 'scrub' || !scrubRef) return undefined
     let raf = 0
     let alive = true
     let lastScrub = scrubRef.current ?? 0
     let lastScrubAt = 0
+    let lastSeekAt = 0
     const tick = () => {
       if (!alive) return
       const v = video.current
@@ -69,23 +90,29 @@ export default function FlowClip({
         if (!visible) {
           // Off-scene: stay paused, decode nothing.
           if (!v.paused) v.pause()
-        } else if (Math.abs(s - lastScrub) > 0.004) {
-          // Scroll is driving: pause and seek to the scrub position.
-          lastScrub = s
-          lastScrubAt = now
-          if (!v.paused) v.pause()
-          if (v.readyState >= 1 && Number.isFinite(v.duration) && v.duration > 0) {
-            const target = Math.min(0.999, Math.max(0, s)) * (v.duration - 0.05)
-            if (Math.abs(v.currentTime - target) > 0.05) {
-              try {
-                v.currentTime = target
-              } catch {
-                /* seek while loading — next frame retries */
-              }
+        } else if (v.readyState >= 1 && Number.isFinite(v.duration) && v.duration > 0) {
+          const target = Math.min(0.999, Math.max(0, s)) * (v.duration - 0.05)
+          const drift = Math.abs(v.currentTime - target)
+          // Seek at most ~12x/sec: a seek storm (one per rAF frame
+          // while the target moves) makes headless decoders — and
+          // some real ones — drop/coalesce seeks and land wrong.
+          if (Math.abs(s - lastScrub) > 0.0015 && drift > 0.12 && now - lastSeekAt > 80) {
+            // Scroll is driving: pause and seek to the scrub position.
+            lastScrub = s
+            lastScrubAt = now
+            lastSeekAt = now
+            if (!v.paused) v.pause()
+            try {
+              v.currentTime = target
+            } catch {
+              /* seek while loading — next frame retries */
             }
+          } else if (now - lastScrubAt > 500 && v.paused) {
+            // Idle inside the scene: play forward so the panel moves.
+            v.play().catch(() => {})
           }
         } else if (now - lastScrubAt > 500 && v.paused) {
-          // Idle inside the scene: play forward so the panel moves.
+          // Metadata not in yet: idle play once it can.
           v.play().catch(() => {})
         }
       }
@@ -104,12 +131,16 @@ export default function FlowClip({
     <div
       ref={wrapperRef}
       className={`pointer-events-none absolute z-[3] opacity-0 ${className}`}
-      style={blend ? { mixBlendMode: blend } : undefined}
+      style={{
+        ...(blend ? { mixBlendMode: blend } : {}),
+        ...(mask ? { maskImage: mask, WebkitMaskImage: mask } : {}),
+      }}
     >
       <video
         ref={video}
         src={src}
         className="h-full w-full object-cover"
+        style={filter ? { filter } : undefined}
         muted
         loop
         autoPlay={mode === 'loop'}

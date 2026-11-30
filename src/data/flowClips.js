@@ -22,14 +22,21 @@
  * model is the only thing that rotates; a Flow clip must never stand
  * in for the rotating product):
  *  - hero-loop: ambient drift layer over the 3D hero in Scene 1 only
- *    (screen blend, opacity 0.7 — the gold light drift must be
- *    clearly visible playing at load, not a faint whisper).
+ *    (screen blend, opacity 0.5 + feathered centre mask — the
+ *    mask hides the video's own photographic tote over the centre
+ *    where the 3D bag sits, so there is ONE bag; gold arches,
+ *    light and dust at the edges stay visible and clearly playing).
  *  - craft-scrub: HYBRID macro plate in Scene 5 — scroll scrubs it
  *    and it plays forward whenever the user sits idle in the scene
  *    (a scrub-only video is frozen when idle and reads as a still).
+ *    Scrub seeks fire on ACCUMULATED scroll delta (per-frame deltas
+ *    under ScrollTrigger's scrub lag never crossed the old
+ *    threshold) — a 0.25-page scroll now visibly jumps the frame.
  *    Framed panel beside the 3D bag, never covering it.
  *  - texture-loop: light-sweep layer over the 3D scene in Scene 4
- *    (screen blend, opacity 0.65 — clearly visible gold sweep).
+ *    (screen blend, opacity 0.8 + contrast(1.3) filter — the sweep
+ *    band must read as light travelling across the leather, not a
+ *    slow glow shift).
  */
 export const FLOW_CLIPS = {
   heroLoop: {

@@ -114,18 +114,23 @@ export default function Hero({ progressRef, pointerRef, sceneRef, lenisRef, intr
         setBarScale(t)
         // Google Flow layers (only the mounted ones do anything).
         // Hero ambient loop: moving gold light over the 3D hero in
-        // Scene 1 only, screen blend. Opacity 0.7 — the old 0.22
-        // was a whisper: screen-blending a mostly-dark video at
-        // 0.22 is invisible against the bright 3D scene.
+        // Scene 1 only, screen blend. Opacity 0.5 + centre mask —
+        // the video's own photographic tote used to show through
+        // over the 3D bag (double-bag ghost at 0.7). The mask
+        // (FlowClip `mask` prop) cuts a feathered elliptical hole
+        // over the centre where the 3D bag sits, so only the gold
+        // arches, light and drifting dust at the edges stay visible.
         if (setHeroLoopOpacity) {
-          setHeroLoopOpacity(0.7 * (1 - smooth(t, 0.1, 0.16)))
+          setHeroLoopOpacity(0.5 * (1 - smooth(t, 0.1, 0.16)))
           setPlaying(heroLoopVideoRef.current, t < 0.17)
         }
         // Texture light-sweep: Scene 4 only, screen blend.
-        // Opacity 0.65 — the old 0.28 read as a static texture.
+        // Opacity 0.8 + contrast filter on the video (see the
+        // FlowClip `filter` prop) — at 0.65 the sweep read as a
+        // slow glow shift, not light travelling across leather.
         if (setTextureOpacity) {
           const vis = windowVis(t, 0.51, 0.54, 0.64, 0.66)
-          setTextureOpacity(0.65 * vis)
+          setTextureOpacity(0.8 * vis)
           setPlaying(textureVideoRef.current, vis > 0.02)
         }
         // Craft macro: the framed panel in Scene 5. Scroll scrubs
@@ -272,6 +277,7 @@ export default function Hero({ progressRef, pointerRef, sceneRef, lenisRef, intr
             videoRef={heroLoopVideoRef}
             className="inset-0"
             blend="screen"
+            mask="radial-gradient(ellipse 40% 36% at 50% 42%, transparent 0%, transparent 60%, black 90%)"
             label="Ambient gold light drifting over the ZUNIA hero"
           />
         )}
@@ -284,6 +290,7 @@ export default function Hero({ progressRef, pointerRef, sceneRef, lenisRef, intr
             videoRef={textureVideoRef}
             className="inset-0"
             blend="screen"
+            filter="contrast(1.3) brightness(1.12) saturate(1.15)"
             label="Warm light sweeping across dark leather"
           />
         )}
