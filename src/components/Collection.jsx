@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { COLLECTION, COLOURWAY_OPTIONS } from '../data/collection.js'
+import { WHATSAPP_CONFIGURED, whatsappLink } from '../data/config.js'
+import { buildOrderMessage } from './WhatsAppOrder.jsx'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -14,15 +16,22 @@ const REDUCED =
  * Three bags as a set; selecting one opens it in the studio with
  * that bag selected (via onSelect → openStudio in App). Prices are
  * PLACEHOLDERS (CREATIVE-DIRECTION.md) — labelled as such, never
- * presented as final. WhatsApp number is TBD: the order button is a
- * visible placeholder and links nowhere until Faizan supplies a
- * number. VIDEO-ONLY FILM (2026-12-01): the panel sits over the
+ * presented as final. WhatsApp is configured (config.js): the order
+ * button below opens wa.me with the selected bag's order message.
+ * VIDEO-ONLY FILM (2026-12-01): the panel sits over the
  * hero video at film end — the 3D trio no longer renders behind
  * it; the live 3D render appears once the studio opens.
  *
  * The panel itself is faded in/out by the master ScrollTrigger in
  * Hero.jsx (opacity + pointer-events); this component only renders
  * the content and the selection state.
+ *
+ * WHATSAPP — the order button reads the number from config.js
+ * (WHATSAPP_CONFIGURED / whatsappLink) and opens wa.me with the
+ * selected bag's prefilled order message (same buildOrderMessage
+ * format as the order section). It is an enabled link while the
+ * number is set; only if the number were ever removed would it
+ * fall back to a disabled button — with no "coming soon" copy.
  *
  * TRIO NOTE: the film's Scene 6 is a TRIO — only the first three
  * bags render here (COLLECTION.slice(0, 3)), even once the data
@@ -33,6 +42,13 @@ const REDUCED =
 export default function Collection({ selected, onSelect, panelRef }) {
   const trio = COLLECTION.slice(0, 3)
   const bag = COLLECTION.find((b) => b.id === selected) || COLLECTION[0]
+  /* Order link for the currently selected bag — same prefilled
+     message format as the order section (name + colour + qty 1 +
+     price each), via config.js. Null only if the number is ever
+     removed from config.js. */
+  const orderLink = WHATSAPP_CONFIGURED
+    ? whatsappLink(buildOrderMessage(bag, bag.colourway, 1))
+    : null
   return (
     <div
       ref={panelRef}
@@ -88,14 +104,24 @@ export default function Collection({ selected, onSelect, panelRef }) {
         </div>
 
         <div className="mt-3 flex flex-col items-center gap-2 md:mt-4">
-          <button
-            type="button"
-            disabled
-            title="WhatsApp number coming soon — Faizan will supply it"
-            className="inline-flex w-full items-center justify-center border border-gold/80 px-8 py-3.5 font-body text-[0.7rem] font-medium uppercase tracking-[0.35em] text-ivory/85 transition-colors duration-300 hover:bg-gold/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-70 sm:w-auto"
-          >
-            Order on WhatsApp — number coming soon
-          </button>
+          {orderLink ? (
+            <a
+              href={orderLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex w-full items-center justify-center border border-gold/80 px-8 py-3.5 font-body text-[0.7rem] font-medium uppercase tracking-[0.35em] text-ivory/85 transition-colors duration-300 hover:bg-gold/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold sm:w-auto"
+            >
+              Order on WhatsApp
+            </a>
+          ) : (
+            <button
+              type="button"
+              disabled
+              className="inline-flex w-full items-center justify-center border border-gold/80 px-8 py-3.5 font-body text-[0.7rem] font-medium uppercase tracking-[0.35em] text-ivory/85 transition-colors duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-70 sm:w-auto"
+            >
+              Order on WhatsApp
+            </button>
+          )}
           <p className="text-center font-body text-[0.65rem] font-light leading-relaxed text-ivory/50">
             Selected: {bag.name} in {bag.colourway} · Prices shown are placeholders — final prices to be
             confirmed.
@@ -149,8 +175,10 @@ export default function Collection({ selected, onSelect, panelRef }) {
 /* DETAILS — only what collection.js carries (bag.details: shape /    */
 /* handle / hardware / lining, or a plain list). If the data has no   */
 /* details yet, the block is omitted — never invented.                */
-/* WHATSAPP — number TBD: the button is disabled, links nowhere,      */
-/* no dummy number, same wording as the film + studio.                */
+/* WHATSAPP — the order button reads the number from config.js and    */
+/* opens wa.me with this bag's prefilled order message (chosen        */
+/* colour, qty 1, price each — same buildOrderMessage format as the   */
+/* order section). Enabled while the number is set.                   */
 /* ------------------------------------------------------------------ */
 
 const COLOUR_HEX = { champagne: '#cbb27a', espresso: '#2e1f16', noir: '#171310' }
@@ -200,6 +228,12 @@ function EditorialBag({ bag, index, selected, onSelect, onPreview }) {
     colours.find((c) => c.id === String(bag.colourway || '').toLowerCase()) || colours[0]
   const [chosenColour, setChosenColour] = useState(defaultColour.id)
   const chosen = colours.find((c) => c.id === chosenColour) || colours[0]
+  /* Order link for this bag in the chosen colour — same prefilled
+     message format as the order section (qty 1, price each).
+     Null only if the number is ever removed from config.js. */
+  const orderLink = WHATSAPP_CONFIGURED
+    ? whatsappLink(buildOrderMessage(bag, chosen.label, 1))
+    : null
   const stageRef = useRef(null)
   const tiltRef = useRef(null)
   const num = String(index + 1).padStart(2, '0')
@@ -350,17 +384,23 @@ function EditorialBag({ bag, index, selected, onSelect, onPreview }) {
             >
               View in 3D — open the studio
             </button>
-            <button
-              type="button"
-              disabled
-              title="WhatsApp number coming soon — Faizan will supply it"
-              className="collection-whatsapp"
-            >
-              Order on WhatsApp — number coming soon
-            </button>
+            {orderLink ? (
+              <a
+                href={orderLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="collection-whatsapp"
+              >
+                Order on WhatsApp
+              </a>
+            ) : (
+              <button type="button" disabled className="collection-whatsapp">
+                Order on WhatsApp
+              </button>
+            )}
             <p className="collection-order-note">
-              {bag.name} in {chosen.label} · {bag.price} — the button activates once the WhatsApp
-              number is supplied.
+              {bag.name} in {chosen.label} · {bag.price} — opens WhatsApp with your order
+              ready to send.
             </p>
           </div>
         </div>
