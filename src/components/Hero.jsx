@@ -156,6 +156,12 @@ export default function Hero({ progressRef, pointerRef, sceneRef, lenisRef, intr
         },
       })
       ScrollTrigger.refresh()
+      // Init kick: onUpdate only fires on scroll, so without this the
+      // hero ambient loop sits paused on its first frame until the
+      // user first scrolls (verified in QA: paused at load, plays
+      // after one wheel). Scene 1 is on at t=0, so start it now;
+      // the master trigger takes over play/pause from here.
+      setPlaying(heroLoopVideoRef.current, true)
     }, track)
     return () => ctx.revert()
     // eslint-disable-next-line react-hooks/exhaustive-deps

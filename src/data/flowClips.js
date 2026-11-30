@@ -1,11 +1,11 @@
 /**
  * Google Flow clips — manifest for the scroll film.
  *
- * STATUS: PENDING — no clips generated yet. Flow generation needs the
- * device browser signed in as faizanniaz369@gmail.com (50 free
- * credits/day); this VM session has no live-browser access and the VM
- * Flow sign-in is blocked, so the clips are generated separately —
- * see FLOW-BRIEF.md (project root) for the exact prompts, settings
+ * STATUS: GENERATED 2026-11-30 — all 3 clips landed, first roll each.
+ * Generated in the device browser signed in as faizanniaz369@gmail.com
+ * (Veo 3.1-Lite 720p, 10 credits per clip, 30 total, 20 remaining of
+ * 50/day; Flow's panel says credits refresh daily at 3:28 PM).
+ * See FLOW-BRIEF.md (project root) for the exact prompts, settings
  * and credit log, and site/qa/film/flow-credits-log.md for status.
  *
  * HOW TO LAND A CLIP: (1) generate per FLOW-BRIEF.md, (2) compress
@@ -32,19 +32,19 @@
 export const FLOW_CLIPS = {
   heroLoop: {
     file: 'hero-ambient-loop.mp4',
-    available: false,
+    available: true,
     duration: 8,
     note: 'Scene 1 ambient loop — bag + gold architecture, slow drift.',
   },
   craftScrub: {
     file: 'craft-scrub.mp4',
-    available: false,
+    available: true,
     duration: 8,
     note: 'Scene 5 scroll-scrubbed macro — grain / stitching / clasp.',
   },
   textureLoop: {
     file: 'texture-light-sweep.mp4',
-    available: false,
+    available: true,
     duration: 8,
     note: 'Scene 4 light-sweep loop — gold light over dark leather.',
   },
