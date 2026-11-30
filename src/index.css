@@ -173,6 +173,55 @@ body {
   z-index: 0;
 }
 
+/* ------------------------------------------------------------------ */
+/* ZUNIA STUDIO CANVAS LAYER (video-only film, 2026-12-01)            */
+/*                                                                    */
+/* The ONE 3D canvas on the page lives in App's .studio-canvas-layer  */
+/* (fixed, z-0, first child of <main>), NOT in the film viewport.     */
+/* It is hidden by default and shown ONLY while a post-film section   */
+/* that needs the live 3D render is in view — studio mode, the        */
+/* collection editorial, or the storytelling section — each of which  */
+/* writes its dataset (Studio.jsx / Collection.jsx /                  */
+/* Storytelling.jsx). During the scroll film the layer is invisible   */
+/* and its renderer is paused (HandbagCanvas frameloop observer), so  */
+/* the film is purely the Flow videos: no 3D bag, no double bag.      */
+/*                                                                    */
+/* The film viewport is hidden under exactly the same three           */
+/* conditions, so the hero video can never bleed through the          */
+/* transparent studio / collection / storytelling stage windows —    */
+/* the stages show only the live 3D render, exactly as before. At    */
+/* film end (t=1, no mode active) the viewport stays visible: the S6  */
+/* panel sits over the hero video until the studio engages.           */
+/* transition: none — same headless determinism as the D2/C2 rules.   */
+/* ------------------------------------------------------------------ */
+
+.studio-canvas-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: none;
+}
+
+html[data-studio-mode="studio"] .studio-canvas-layer,
+html[data-editorial="in-view"] .studio-canvas-layer,
+html[data-storytelling="in-view"] .studio-canvas-layer {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+html[data-studio-mode="studio"] .hero-viewport,
+html[data-editorial="in-view"] .hero-viewport,
+html[data-storytelling="in-view"] .hero-viewport {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transition: none !important;
+}
+
 /* Studio section — transparent, scrolling over the fixed film
    viewport (z-10, above the viewport's z-0). pointer-events-none
    (D1): the section box itself would otherwise swallow every
@@ -276,15 +325,18 @@ html[data-studio-mode="studio"] .hero-copy * {
    === "in-view", written by the CollectionEditorial observer —
    same dataset pattern as the studio-mode rule above, one
    mechanism, no second mode system), every hero-viewport layer
-   EXCEPT the canvas goes to opacity 0 / pointer-events none:
-   S6 panel, top bar, hero copy, scene captions, progress
-   hairline, scrims, grain/vignette and Flow clips. The canvas
-   (.hero-canvas-layer) is excluded, so the live 3D render stays
-   visible through the transparent stage windows — the stages show
-   only the bags, never the S6 ending repeated. transition: none
-   for the same headless determinism as the D2 rule. The
-   descendant rule matters for the same reason: the hero CTA
-   button re-enables pointer events on its own. */
+   goes to opacity 0 / pointer-events none: S6 panel, top bar, hero
+   copy, scene captions, progress hairline, scrims, grain/vignette
+   and Flow clips. VIDEO-ONLY FILM (2026-12-01): the canvas no
+   longer lives in this viewport — it is App's .studio-canvas-layer,
+   shown by its own rule while this mode is on — so the stages show
+   only the live 3D render, never the film. The :not() exclusion
+   is kept for safety (no .hero-canvas-layer exists any more, so
+   the rule matches every viewport child). The viewport-hide rule
+   above hides the whole viewport in this mode as well.
+   transition: none for the same headless determinism as the D2
+   rule. The descendant rule matters for the same reason: the hero
+   CTA button re-enables pointer events on its own. */
 html[data-editorial="in-view"] .hero-viewport > *:not(.hero-canvas-layer) {
   opacity: 0 !important;
   pointer-events: none !important;
@@ -1285,9 +1337,12 @@ html[data-editorial="in-view"] .hero-viewport > *:not(.hero-canvas-layer) * {
 }
 
 /* Storytelling overlay hide — mirrors the collection C2 rule:
-   while the section is in view, every hero-viewport layer except
-   the canvas itself goes dark, so the S6 panel / top bar / hero
-   copy / scrims never show through the transparent stages. */
+   while the section is in view, every hero-viewport layer goes
+   dark, so the S6 panel / top bar / hero copy / scrims never show
+   through the transparent stages. VIDEO-ONLY FILM (2026-12-01):
+   the live render the stages show is App's .studio-canvas-layer,
+   shown by its own rule while this mode is on — the canvas no
+   longer lives in this viewport. */
 html[data-storytelling="in-view"] .hero-viewport > *:not(.hero-canvas-layer) {
   opacity: 0 !important;
   pointer-events: none !important;

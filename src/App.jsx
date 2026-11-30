@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, lazy, Suspense } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
 import Hero from './components/Hero.jsx'
+import CraftPanel from './components/CraftPanel.jsx'
 import Studio from './components/Studio.jsx'
 import { CollectionEditorial } from './components/Collection.jsx'
 import { Storytelling } from './components/Storytelling.jsx'
@@ -14,6 +15,22 @@ import { COLLECTION } from './data/collection.js'
 import { MOTION } from './motion.js'
 
 gsap.registerPlugin(ScrollTrigger)
+
+/* The 3D canvas (three + R3F + Drei) is code-split behind a dynamic
+   import so it never lands in the first-load JS bundle. It used to
+   live inside the film viewport; VIDEO-ONLY FILM (2026-12-01,
+   Faizan's direction) moved it here, into App's fixed
+   .studio-canvas-layer — visible ONLY in studio / editorial /
+   storytelling modes (index.css gates it on the datasets those
+   sections write). The scroll film shows no 3D bag at all, so the
+   double bag is gone at the root — while the Studio viewer, the
+   collection stages and the storytelling stages keep the exact
+   same live 3D render through the same sceneRef API. Mounted from
+   the start (hidden) so the chunk + GLB load during the film and
+   the studio is ready the moment the user arrives; the canvas
+   pauses rendering while hidden (HandbagCanvas frameloop observer).
+   The GLB file itself is never deleted (public/models/). */
+const HandbagCanvas = lazy(() => import('./components/HandbagCanvas.jsx'))
 
 const REDUCED =
   typeof window !== 'undefined' &&
@@ -178,19 +195,43 @@ export default function App() {
         Skip to the collection
       </a>
       {!introReady && <Preloader onDone={() => setIntroReady(true)} />}
+      {/* Studio canvas layer — the ONLY 3D canvas on the page. Fixed
+          full-viewport, z-0, hidden by default; index.css shows it
+          only while studio / editorial / storytelling mode is on.
+          The film viewport (Hero) is hidden in exactly those modes,
+          so the canvas never shows through the film and the film
+          never shows through the stages. */}
+      <div className="studio-canvas-layer" aria-hidden="true">
+        <Suspense
+          fallback={
+            <div className="zunia-fallback absolute inset-0">
+              <div className="absolute left-1/2 top-[42%] -translate-x-1/2 -translate-y-1/2">
+                <div className="gold-ring h-[38vmin] w-[38vmin] rounded-full border border-gold/40" />
+                <div className="absolute inset-[7%] rounded-full border border-gold-light/25" />
+                <div className="absolute inset-0 rounded-full bg-gold/[0.07] blur-2xl" />
+              </div>
+            </div>
+          }
+        >
+          <HandbagCanvas progressRef={progressRef} pointerRef={pointerRef} sceneRef={sceneRef} selectedRef={selectedRef} />
+        </Suspense>
+      </div>
       <Hero
         progressRef={progressRef}
-        pointerRef={pointerRef}
-        sceneRef={sceneRef}
         lenisRef={lenisRef}
         introReady={introReady}
         selectedBag={selectedBag}
         onSelectBag={openStudio}
-        selectedRef={selectedRef}
       />
+      {/* Craft macro — dedicated pinned section right after the
+          film (round 3): the in-film panel was a passing instant,
+          not a scrubbable panel. Here the panel stays put while
+          scroll drives its playhead. */}
+      <CraftPanel />
       {/* Studio — the Scene 6 landing extended into an interactive
-          studio. It scrolls over the same fixed film canvas (no
-          second Canvas); bag selection is the shared state above. */}
+          studio. It scrolls over the fixed .studio-canvas-layer
+          above (the one 3D canvas, mounted in App — no second
+          Canvas); bag selection is the shared state above. */}
       <Studio selectedBag={selectedBag} onSelectBag={selectBag} sceneRef={sceneRef} />
       {/* Collection editorial — the Scene 6 landing continued into
           the full collection (every bag in COLLECTION, large and

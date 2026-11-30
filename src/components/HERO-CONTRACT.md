@@ -104,3 +104,39 @@ one progress 0–1, one camera KEYS path (`SceneRig.jsx`).
 - `src/index.css` — Tailwind v4 tokens, grain, vignette, scrim, keyframes.
 - `index.html` — title/meta only (theme-color `#0e0c0a`); `main.jsx` was
   already complete (all font imports) and was left untouched.
+
+## Video-only film addendum (2026-12-01 — Faizan's direction)
+
+"Sirf Flow video use kro scroll pr, 3D bag animation hata do."
+The scroll film is now the Flow videos only:
+
+- The 3D canvas is OUT of the film viewport. It lives in App's
+  `.studio-canvas-layer` (fixed, z-0, first child of `<main>`),
+  hidden by default and shown only while studio mode, the
+  collection editorial, or the storytelling section is in view
+  (index.css gates on `data-studio-mode` / `data-editorial` /
+  `data-storytelling`). The film viewport is hidden under exactly
+  the same three conditions, so the hero video can never bleed
+  through the transparent stages.
+- Hero loop = the hero, full-bleed, opacity 1, no blend, no mask.
+  Its photographic tote is the only bag in the hero (no double
+  bag — no 3D bag overlaps it). It dips out only for the Room
+  window while the texture loop crossfades in.
+- Texture loop = Scene 4 ("The Room") as its own full video moment.
+- Craft macro = the dedicated pinned CraftPanel after the film
+  (unchanged). Scene 5's caption is the lead-in.
+- Caption windows now touch (Detail out ends 0.51, Room in starts
+  0.50) so there is no dead gap where every caption reads 0.
+- Reload blank frame: fixed by design — at every progress value at
+  least one video layer is visible (hero dip 0.47–0.70, texture
+  0.50–0.67 overlap); the unpainted 3D canvas that caused the black
+  frame is no longer in the film. applyFilm(st.progress) still runs
+  at mount, so a reload at any scroll position lands on the right
+  layer.
+- progressRef / pointerRef / sceneRef / window.__zuniaScene are
+  UNCHANGED: the rig still reads progress (film mode at t=1 in the
+  editorial) and the Studio + Storytelling still drive it through
+  the same imperative API. SceneRig's film-pose code remains in
+  the file but is never rendered during the film — the canvas is
+  hidden then. The GLB (public/models/aurelle-tote.glb) stays in
+  the repo; only the film's use of it is gone.

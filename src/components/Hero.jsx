@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import ScrollHint from './ScrollHint.jsx'
@@ -7,14 +7,6 @@ import FlowClip from './FlowClip.jsx'
 import { FLOW_CLIPS } from '../data/flowClips.js'
 
 gsap.registerPlugin(ScrollTrigger)
-
-/* The 3D canvas (three + R3F + Drei) is code-split behind a dynamic
-   import so it never lands in the first-load JS bundle — it loads
-   lazily and the graceful placeholder below is the Suspense fallback
-   while it loads, exactly as the old import.meta.glob placeholder
-   behaved when the canvas file did not exist yet. Once loaded,
-   HandbagCanvas mounts as before and sets window.__zuniaScene. */
-const HandbagCanvas = lazy(() => import('./HandbagCanvas.jsx'))
 
 const REDUCED =
   typeof window !== 'undefined' &&
@@ -30,15 +22,23 @@ const smooth = (t, a, b) => {
 const windowVis = (t, a, b, c, d) => smooth(t, a, b) * (1 - smooth(t, c, d))
 
 /* Scene captions — minimal, original, ZUNIA voice. One line per
- * scene; the 3D film does the talking. */
+ * scene. VIDEO-ONLY FILM (2026-12-01, Faizan's direction): the 3D
+ * scroll-film bag is gone — the film is the Flow videos. The hero
+ * loop carries Scenes 1–3 (the tote in the arched hall), the
+ * texture loop is Scene 4's own full video moment, Scene 5 is the
+ * lead-in to the pinned CraftPanel after the film. Windows touch
+ * (Detail out ends 0.51, Room in starts 0.50) so there is no dead
+ * gap where every caption reads 0 — the old 0.50/0.51 gap plus the
+ * black 3D canvas is what produced the near-black blank frame on
+ * reload while scrolled deep. */
 const SCENES = [
   { id: 's2', eyebrow: 'The Turn', line: 'Light finds the gold.', a: 0.17, b: 0.2, c: 0.31, d: 0.34 },
-  { id: 's3', eyebrow: 'The Detail', line: 'Every stitch, considered.', a: 0.35, b: 0.38, c: 0.48, d: 0.5 },
-  { id: 's4', eyebrow: 'The Room', line: 'A room made of gold light.', a: 0.51, b: 0.54, c: 0.64, d: 0.66 },
-  { id: 's5', eyebrow: 'The Craft', line: 'Made to be opened.', a: 0.67, b: 0.7, c: 0.8, d: 0.82 },
+  { id: 's3', eyebrow: 'The Detail', line: 'Every stitch, considered.', a: 0.33, b: 0.36, c: 0.48, d: 0.51 },
+  { id: 's4', eyebrow: 'The Room', line: 'A room made of gold light.', a: 0.5, b: 0.53, c: 0.64, d: 0.67 },
+  { id: 's5', eyebrow: 'The Craft', line: 'Made to be opened.', a: 0.66, b: 0.69, c: 0.8, d: 0.83 },
 ]
 
-export default function Hero({ progressRef, pointerRef, sceneRef, lenisRef, introReady, selectedBag, onSelectBag, selectedRef }) {
+export default function Hero({ progressRef, lenisRef, introReady, selectedBag, onSelectBag }) {
   const trackRef = useRef(null)
   const headlineRef = useRef(null)
   const wordRefs = useRef([])
@@ -58,22 +58,23 @@ export default function Hero({ progressRef, pointerRef, sceneRef, lenisRef, intr
   const heroLoopVideoRef = useRef(null)
   const textureWrapRef = useRef(null)
   const textureVideoRef = useRef(null)
-  const craftWrapRef = useRef(null)
-  const craftScrubRef = useRef(0)
-  // Craft hybrid play/scrub: FlowClip plays the macro panel when its
-  // scene window is on and pauses it off-scene (written in applyFilm).
-  const craftVisibleRef = useRef(false)
+  // NOTE (round 3): the craft macro no longer lives in the film —
+  // it is a dedicated pinned section (CraftPanel.jsx, right after
+  // the film). The in-film panel was a passing instant in a moving
+  // film, not a scrubbable panel, and a 0.25-page scroll showed no
+  // frame jump. The film keeps its S5 caption as the lead-in.
 
   /* Master scroll director — the ONE ScrollTrigger that owns progress
      for the whole 6-scene film. scrub: 1, ease 'none': progress is a
      pure function of scroll, damped by the scrub lag, never snapped.
-     onUpdate writes progressRef (the 3D camera reads it) and
-     crossfades the text as the camera moves. Hero copy leaves early
-     (the film is 900vh now, not 400vh); each scene caption gets its
-     own fade window; the collection panel fades in at the end and
-     only then takes pointer events. Opacity fades run under
-     prefers-reduced-motion too (fades only); the headline's y-drift
-     does not. */
+     onUpdate writes progressRef (the studio canvas rig still reads
+     it in film mode — editorial stages show the film-end trio) and
+     crossfades the video layers + text as the film moves. Hero copy
+     leaves early (the film is 900vh now, not 400vh); each scene
+     caption gets its own fade window; the collection panel fades in
+     at the end and only then takes pointer events. Opacity fades run
+     under prefers-reduced-motion too (fades only); the headline's
+     y-drift does not. */
   useEffect(() => {
     const track = trackRef.current
     if (!track) return undefined
@@ -93,8 +94,11 @@ export default function Hero({ progressRef, pointerRef, sceneRef, lenisRef, intr
       const setTextureOpacity = textureWrapRef.current
         ? gsap.quickSetter(textureWrapRef.current, 'opacity')
         : null
-      const setCraftOpacity = craftWrapRef.current
-        ? gsap.quickSetter(craftWrapRef.current, 'opacity')
+      // Scroll pan for the texture wrapper: the video inside is
+      // overscanned 1.3x (FlowClip videoScale), so ±8% of viewport
+      // width pans inside the overscan with no uncovered edge.
+      const setTextureX = textureWrapRef.current
+        ? gsap.quickSetter(textureWrapRef.current, 'xPercent')
         : null
       // Play/pause helper: loops only run while their scene is on.
       const setPlaying = (video, on) => {
@@ -104,45 +108,50 @@ export default function Hero({ progressRef, pointerRef, sceneRef, lenisRef, intr
       }
 
       // applyFilm(t) — the whole film state for one progress value:
-      // wrapper opacities + video play/pause + scrub position. Used
-      // by onUpdate AND called once at mount with the trigger's
+      // video-layer opacities + play/pause + scrub position + text.
+      // Used by onUpdate AND called once at mount with the trigger's
       // current progress: onUpdate only fires on scroll, so without
       // this the Flow wrappers sit at their opacity-0 class until
-      // the first wheel and the hero video is invisible at load.
+      // the first wheel and the hero video is invisible at load —
+      // and a reload while scrolled deep would show the wrong
+      // layer. With the video-only film this also guarantees no
+      // blank frame at any scroll position (see the hero/texture
+      // crossfade above).
       const applyFilm = (t) => {
         progressRef.current = t
         setBarScale(t)
-        // Google Flow layers (only the mounted ones do anything).
-        // Hero ambient loop: moving gold light over the 3D hero in
-        // Scene 1 only, screen blend. Opacity 0.5 + centre mask —
-        // the video's own photographic tote used to show through
-        // over the 3D bag (double-bag ghost at 0.7). The mask
-        // (FlowClip `mask` prop) cuts a feathered elliptical hole
-        // over the centre where the 3D bag sits, so only the gold
-        // arches, light and drifting dust at the edges stay visible.
+        // Google Flow layers — VIDEO-ONLY FILM (2026-12-01): the
+        // film IS the videos now. No 3D canvas lives in this
+        // viewport any more (it moved to App's .studio-canvas-layer,
+        // visible only in studio / editorial / storytelling modes),
+        // so there is no double bag to hide — the hero clip's
+        // photographic tote is the ONLY bag in the hero, full-bleed
+        // at opacity 1, no screen blend, no centre mask.
+        // Hero loop: full-bleed for Scenes 1–3 and again for the
+        // Scene 5 lead-in + S6; it dips out ONLY for the Room
+        // window (0.47→0.53 out, 0.64→0.70 back in) while the
+        // texture loop crossfades in. At every t at least one
+        // layer is visible — no blank frame on reload at any scroll
+        // position (the old black frame was the unpainted 3D canvas
+        // + all captions 0 + both videos faded out).
         if (setHeroLoopOpacity) {
-          setHeroLoopOpacity(0.5 * (1 - smooth(t, 0.1, 0.16)))
-          setPlaying(heroLoopVideoRef.current, t < 0.17)
+          const heroVis = 1 - windowVis(t, 0.47, 0.53, 0.64, 0.7)
+          setHeroLoopOpacity(heroVis)
+          setPlaying(heroLoopVideoRef.current, heroVis > 0.02)
         }
-        // Texture light-sweep: Scene 4 only, screen blend.
-        // Opacity 0.8 + contrast filter on the video (see the
-        // FlowClip `filter` prop) — at 0.65 the sweep read as a
-        // slow glow shift, not light travelling across leather.
+        // Texture light-sweep: Scene 4 ("The Room") ONLY, as its
+        // own full video moment — full opacity, no blend. The
+        // clip's band already travels left→right; the FlowClip
+        // drift rAF pans the video across its 8s loop; and this
+        // scroll pan moves the overscanned wrapper −8% → +8%
+        // across the Room window. Contrast filter lifts the band
+        // out of the dark leather.
         if (setTextureOpacity) {
-          const vis = windowVis(t, 0.51, 0.54, 0.64, 0.66)
-          setTextureOpacity(0.8 * vis)
+          const vis = windowVis(t, 0.5, 0.53, 0.64, 0.67)
+          setTextureOpacity(vis)
           setPlaying(textureVideoRef.current, vis > 0.02)
-        }
-        // Craft macro: the framed panel in Scene 5. Scroll scrubs
-        // it (scrubRef 0..1 across the scene window) and FlowClip
-        // plays it forward whenever the user sits idle in the
-        // scene — a scrub-only video is frozen when idle and reads
-        // as a still. The 3D bag stays visible beside it.
-        if (setCraftOpacity) {
-          const vis = windowVis(t, 0.67, 0.7, 0.8, 0.82)
-          setCraftOpacity(vis)
-          craftScrubRef.current = clamp01((t - 0.66) / 0.16)
-          craftVisibleRef.current = vis > 0.02
+          const u = clamp01((t - 0.5) / 0.17)
+          if (setTextureX) setTextureX(-8 + 16 * u)
         }
           // Hero copy — retimed for the 900vh film: gone by Scene 2.
           // The headline fades to ZERO by t=0.16 — the hero-era 15%
@@ -242,32 +251,16 @@ export default function Hero({ progressRef, pointerRef, sceneRef, lenisRef, intr
   return (
     <section ref={trackRef} className="relative h-[900vh]" aria-label="ZUNIA film — scroll through the collection">
       <div className="hero-viewport sticky top-0 overflow-hidden">
-        {/* 3D canvas layer — lazy-loaded; graceful placeholder
-            while the chunk loads. `hero-canvas-layer` marks the one
-            hero-viewport child the editorial hide rule (C2,
-            index.css) must NOT hide: the live render stays visible
-            through the stage windows while every overlay layer
-            (S6 panel, top bar, hero copy, hairline, scrims, Flow
-            clips) goes to opacity 0 in the editorial. */}
-        <div className="hero-canvas-layer absolute inset-0" aria-hidden="true">
-          <Suspense
-            fallback={
-              <div className="zunia-fallback absolute inset-0">
-                <div className="absolute left-1/2 top-[42%] -translate-x-1/2 -translate-y-1/2">
-                  <div className="gold-ring h-[38vmin] w-[38vmin] rounded-full border border-gold/40" />
-                  <div className="absolute inset-[7%] rounded-full border border-gold-light/25" />
-                  <div className="absolute inset-0 rounded-full bg-gold/[0.07] blur-2xl" />
-                </div>
-              </div>
-            }
-          >
-            <HandbagCanvas progressRef={progressRef} pointerRef={pointerRef} sceneRef={sceneRef} selectedRef={selectedRef} />
-          </Suspense>
-        </div>
+        {/* Google Flow layers — the film IS these videos now
+            (video-only film, 2026-12-01). The 3D canvas is OUT of
+            the film entirely: it lives in App's .studio-canvas-layer
+            (fixed, visible only in studio / editorial / storytelling
+            modes) so the Studio viewer, the collection stages and
+            the storytelling stages keep their live 3D render — but
+            the scroll film shows no 3D bag at all, so the double
+            bag is gone at the root. The hero clip's photographic
+            tote is the only bag in the hero. */}
 
-        {/* Google Flow layers — mounted ONLY when the clip file has
-            landed and the manifest flag is on (flowClips.js). Until
-            then the film is pure 3D and no video request fires. */}
         {FLOW_CLIPS.heroLoop.available && (
           <FlowClip
             src={`/video/${FLOW_CLIPS.heroLoop.file}`}
@@ -276,8 +269,6 @@ export default function Hero({ progressRef, pointerRef, sceneRef, lenisRef, intr
             wrapperRef={heroLoopWrapRef}
             videoRef={heroLoopVideoRef}
             className="inset-0"
-            blend="screen"
-            mask="radial-gradient(ellipse 40% 36% at 50% 42%, transparent 0%, transparent 60%, black 90%)"
             label="Ambient gold light drifting over the ZUNIA hero"
           />
         )}
@@ -289,23 +280,15 @@ export default function Hero({ progressRef, pointerRef, sceneRef, lenisRef, intr
             wrapperRef={textureWrapRef}
             videoRef={textureVideoRef}
             className="inset-0"
-            blend="screen"
             filter="contrast(1.3) brightness(1.12) saturate(1.15)"
+            videoScale={1.3}
+            drift={{ from: -6, to: 6 }}
             label="Warm light sweeping across dark leather"
           />
         )}
-        {FLOW_CLIPS.craftScrub.available && (
-          <FlowClip
-            src={`/video/${FLOW_CLIPS.craftScrub.file}`}
-            mode="scrub"
-            preload="auto"
-            wrapperRef={craftWrapRef}
-            scrubRef={craftScrubRef}
-            visibleRef={craftVisibleRef}
-            className="left-4 right-4 top-[15%] aspect-video overflow-hidden rounded-sm border border-gold/30 shadow-[0_20px_60px_rgba(0,0,0,0.55)] md:left-auto md:right-12 md:top-[19%] md:w-[42vw] md:max-w-[620px]"
-            label="Macro film: leather grain, stitching and gold clasp — scrubbed by scrolling, plays when idle"
-          />
-        )}
+        {/* Craft macro: NOT here any more — CraftPanel.jsx (pinned
+            section after the film). The in-film panel was a passing
+            instant in a moving film, not a scrubbable panel. */}
 
         {/* Film grain + vignette — atmosphere only, never over the text. */}
         <div className="grain pointer-events-none absolute inset-0 z-[1]" aria-hidden="true" />

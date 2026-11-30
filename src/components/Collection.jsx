@@ -11,11 +11,14 @@ const REDUCED =
 
 /**
  * Collection — Scene 6 panel (inside the sticky film viewport).
- * Three bags as a set; selecting one brings it forward in 3D
- * (via onSelect → selectedRef in App). Prices are PLACEHOLDERS
- * (CREATIVE-DIRECTION.md) — labelled as such, never presented
- * as final. WhatsApp number is TBD: the order button is a visible
- * placeholder and links nowhere until Faizan supplies a number.
+ * Three bags as a set; selecting one opens it in the studio with
+ * that bag selected (via onSelect → openStudio in App). Prices are
+ * PLACEHOLDERS (CREATIVE-DIRECTION.md) — labelled as such, never
+ * presented as final. WhatsApp number is TBD: the order button is a
+ * visible placeholder and links nowhere until Faizan supplies a
+ * number. VIDEO-ONLY FILM (2026-12-01): the panel sits over the
+ * hero video at film end — the 3D trio no longer renders behind
+ * it; the live 3D render appears once the studio opens.
  *
  * The panel itself is faded in/out by the master ScrollTrigger in
  * Hero.jsx (opacity + pointer-events); this component only renders

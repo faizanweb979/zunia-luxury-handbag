@@ -18,25 +18,30 @@
  * requests). While `available` is false the layer does not render
  * at all and the film is pure 3D — the fallback is the film itself.
  *
- * ROLES (Flow clips are editorial / ambient / texture ONLY — the 3D
- * model is the only thing that rotates; a Flow clip must never stand
- * in for the rotating product):
- *  - hero-loop: ambient drift layer over the 3D hero in Scene 1 only
- *    (screen blend, opacity 0.5 + feathered centre mask — the
- *    mask hides the video's own photographic tote over the centre
- *    where the 3D bag sits, so there is ONE bag; gold arches,
- *    light and dust at the edges stay visible and clearly playing).
- *  - craft-scrub: HYBRID macro plate in Scene 5 — scroll scrubs it
- *    and it plays forward whenever the user sits idle in the scene
- *    (a scrub-only video is frozen when idle and reads as a still).
- *    Scrub seeks fire on ACCUMULATED scroll delta (per-frame deltas
- *    under ScrollTrigger's scrub lag never crossed the old
- *    threshold) — a 0.25-page scroll now visibly jumps the frame.
- *    Framed panel beside the 3D bag, never covering it.
- *  - texture-loop: light-sweep layer over the 3D scene in Scene 4
- *    (screen blend, opacity 0.8 + contrast(1.3) filter — the sweep
- *    band must read as light travelling across the leather, not a
- *    slow glow shift).
+ * VIDEO-ONLY FILM (2026-12-01, Faizan's direction: "sirf Flow
+ * video use kro scroll pr, 3D bag animation hata do"): the scroll
+ * film IS the Flow videos. The 3D scroll-film bag is gone — the
+ * canvas lives only in App's .studio-canvas-layer (visible in
+ * studio / editorial / storytelling modes), never in the film.
+ * ROLES now:
+ *  - hero-loop: THE hero — full-bleed background for Scenes 1–3
+ *    and the Scene 5 lead-in + S6, opacity 1, no screen blend,
+ *    no mask. Its photographic tote is the ONLY bag in the hero
+ *    (no double bag — there is no 3D bag to overlap it). It dips
+ *    out only for the Room window while the texture crossfades in.
+ *  - texture-loop: Scene 4 ("The Room") as its OWN full video
+ *    moment — full opacity, no blend, contrast filter + drift pan
+ *    + scroll pan, so the band reads as light TRAVELLING across
+ *    the leather in a 3-second idle look.
+ *  - craft-scrub: DEDICATED PINNED panel (CraftPanel.jsx, right
+ *    after the film) — scroll ONLY drives the playhead (seek-only,
+ *    throttled ~12/s, drift >0.12s). Idle, the panel sits still
+ *    on its frame, as a scrubbed panel should. Large and obvious,
+ *    leather/stitch/medallion/clasp.
+ *  - Old notes below are history: the mask/scale fixes for the
+ *    double bag are obsolete — the 3D bag is out of the film, so
+ *    there is nothing to mask against. Do NOT re-add a mask or a
+ *    screen blend to the hero layer.
  */
 export const FLOW_CLIPS = {
   heroLoop: {

@@ -12,10 +12,10 @@ import {
 /**
  * Studio — the film's Scene 6 landing extended into an interactive
  * studio. It is a section AFTER the 900vh scroll film, not a separate
- * page, and it keeps the SAME 3D canvas: the film viewport is fixed
- * behind the page (see the studio block in src/index.css), so this
- * section scrolls over it and the bag stays visible through the
- * transparent stage area above the ivory control panel. No second
+ * page, and it keeps the SAME 3D canvas: App's fixed
+ * .studio-canvas-layer (visible only while this section is engaged),
+ * so this section scrolls over it and the bag stays visible through
+ * the transparent stage area above the ivory control panel. No second
  * <Canvas> is ever mounted here.
  *
  * Every control calls the real 3D scene API — window.__zuniaScene /
@@ -301,11 +301,11 @@ export default function Studio({ selectedBag, onSelectBag, sceneRef }) {
       className="studio-section relative z-10"
       aria-label="ZUNIA studio — customise your bag"
     >
-      {/* Stage: transparent — the film's canvas shows through here,
-          so the bag stays in view above the control panel. The hints
-          sit just below the persistent top bar, clear of the Scene 6
-          panel sliding underneath. pointer-events-none (D1): the
-          stage and hints are text only — drag/wheel must pass
+      {/* Stage: transparent — the studio canvas layer shows through
+          here, so the bag stays in view above the control panel. The
+          hints sit just below the persistent top bar, clear of the
+          Scene 6 panel sliding underneath. pointer-events-none (D1):
+          the stage and hints are text only — drag/wheel must pass
           through them to the canvas. The section itself is also
           pointer-events-none in index.css; only the ivory panel
           below re-enables pointer events. */}

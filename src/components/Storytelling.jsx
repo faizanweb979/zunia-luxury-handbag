@@ -21,15 +21,16 @@ const REDUCED =
  * IMAGERY — HONEST NOTE. There are no editorial stills in this
  * build: no photographs, no Flow stills, no stock photos, no AI
  * stills. Each moment's "image" is the LIVE 3D render itself —
- * the stage is a transparent window onto the same fixed film
- * canvas (the S6 trio at t=1), and scrolling a moment into view
- * drives the rig to a macro camera preset (grain/stitch, clasp,
- * interior) through the sceneRef API — the same imperative API
- * the studio uses (src/components/HandbagCanvas.jsx). The camera
- * tween between presets IS the image transition; no second
- * <Canvas> is ever mounted. The stage is labelled "Live 3D
- * render" on the page so nobody mistakes it for a photograph —
- * and the label flips to "Static frame · 3D unavailable" if the
+ * the stage is a transparent window onto App's fixed
+ * .studio-canvas-layer (the S6 trio at t=1), and scrolling a
+ * moment into view drives the rig to a macro camera preset
+ * (grain/stitch, clasp, interior) through the sceneRef API — the
+ * same imperative API the studio uses
+ * (src/components/HandbagCanvas.jsx). The camera tween between
+ * presets IS the image transition; no second <Canvas> is ever
+ * mounted. The stage is labelled "Live 3D render" on the page so
+ * nobody mistakes it for a photograph — and the label flips to
+ * "Static frame · 3D unavailable" if the
  * scene API never appears (no WebGL / chunk failed), in which
  * case no preset is ever called.
  *
