@@ -256,8 +256,8 @@ export default function App() {
       <footer className="collection-footer">
         <p className="collection-footer-wordmark">ZUNIA</p>
         <p className="collection-footer-note">
-          Prices shown are placeholders — final prices to be confirmed. WhatsApp ordering opens
-          once Faizan supplies the business number; no number is linked until then.
+          Prices shown are placeholders — final prices to be confirmed. Order on WhatsApp — tap any
+          order button to message us.
         </p>
         <p className="collection-footer-tagline">Carried in gold light.</p>
       </footer>
